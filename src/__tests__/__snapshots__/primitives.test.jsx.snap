@@ -1,0 +1,253 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Ward Board UI primitives > renders Badge with square marker and accessible label 1`] = `
+<div
+  class="flex gap-2"
+>
+  <span
+    class="inline-flex items-center gap-1.5 rounded-[2px] border bg-[var(--surface)] px-2 py-0.5 text-xs whitespace-nowrap border-[var(--signal)] text-[var(--ink)] font-semibold"
+  >
+    <span
+      aria-hidden="true"
+      class="inline-block w-2 h-2 shrink-0 rounded-[1px] bg-[var(--signal)]"
+    />
+    <span>
+      Critical
+    </span>
+  </span>
+  <span
+    class="inline-flex items-center gap-1.5 rounded-[2px] border bg-[var(--surface)] px-2 py-0.5 text-xs font-medium whitespace-nowrap border-[var(--ok)] text-[var(--ink)]"
+  >
+    <span
+      aria-hidden="true"
+      class="inline-block w-2 h-2 shrink-0 rounded-[1px] bg-[var(--ok)]"
+    />
+    <span>
+      Fulfilled
+    </span>
+  </span>
+</div>
+`;
+
+exports[`Ward Board UI primitives > renders Banner with role="alert", Stat, Empty, and flat SkeletonRows 1`] = `
+<div>
+  <div
+    class="w-full border-b-2 border-[var(--rule-structural)] px-4 py-3 text-sm transition-colors duration-150 bg-[var(--signal)] text-[var(--signal-fg)]"
+    role="alert"
+  >
+    <div
+      class="max-w-[1200px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div
+        class="min-w-0 space-y-0.5"
+      >
+        <p
+          class="font-semibold text-sm leading-snug"
+        >
+          Critical O- request
+        </p>
+        <p
+          class="text-xs sm:text-sm text-white/95"
+        >
+          Kauvery Hospital Tennur · 2 units
+        </p>
+      </div>
+      <div
+        class="flex items-center gap-2 shrink-0"
+      >
+        <button
+          aria-label="Dismiss"
+          class="h-8 w-8 inline-flex items-center justify-center rounded-[2px] border cursor-pointer transition-colors duration-150 border-white/50 text-white hover:bg-white/15"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-x w-4 h-4"
+            fill="none"
+            height="24"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            width="24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M18 6 6 18"
+            />
+            <path
+              d="m6 6 12 12"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div
+    class="border-t-2 border-[var(--rule-structural)] pt-2.5 pb-1 min-w-0"
+  >
+    <p
+      class="text-xs font-medium text-[var(--ink-3)] truncate"
+    >
+      Open
+    </p>
+    <p
+      class="font-mono-tabular text-[28px] font-semibold leading-tight mt-1 text-[var(--ink)]"
+    >
+      4
+    </p>
+  </div>
+  <div
+    class="border-t border-b border-[var(--rule)] bg-[var(--surface)] py-8 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+  >
+    <div
+      class="space-y-1 max-w-xl"
+    >
+      <p
+        class="text-sm font-semibold text-[var(--ink)]"
+      >
+        No open requests
+      </p>
+      <p
+        class="text-sm text-[var(--ink-2)]"
+      >
+        Check back shortly.
+      </p>
+    </div>
+  </div>
+  <div
+    class="border-t-2 border-[var(--rule-structural)] bg-[var(--surface)] divide-y divide-[var(--rule)]"
+  >
+    <div
+      class="grid grid-cols-[64px_1fr_auto] items-center gap-4 px-4 py-4"
+    >
+      <div
+        class="bg-[var(--rule)] rounded-[2px] h-9 w-12"
+      />
+      <div
+        class="space-y-2"
+      >
+        <div
+          class="bg-[var(--rule)] rounded-[2px] h-4 w-48 max-w-full"
+        />
+        <div
+          class="bg-[var(--rule)] rounded-[2px] h-3 w-32 max-w-full"
+        />
+      </div>
+      <div
+        class="bg-[var(--rule)] rounded-[2px] h-7 w-20"
+      />
+    </div>
+    <div
+      class="grid grid-cols-[64px_1fr_auto] items-center gap-4 px-4 py-4"
+    >
+      <div
+        class="bg-[var(--rule)] rounded-[2px] h-9 w-12"
+      />
+      <div
+        class="space-y-2"
+      >
+        <div
+          class="bg-[var(--rule)] rounded-[2px] h-4 w-48 max-w-full"
+        />
+        <div
+          class="bg-[var(--rule)] rounded-[2px] h-3 w-32 max-w-full"
+        />
+      </div>
+      <div
+        class="bg-[var(--rule)] rounded-[2px] h-7 w-20"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`Ward Board UI primitives > renders Button variants and handles click 1`] = `
+<div
+  class="flex gap-2"
+>
+  <button
+    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-[2px] font-medium whitespace-nowrap transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-45 cursor-pointer bg-[var(--ink)] text-[var(--surface)] border border-[var(--ink)] hover:opacity-90 h-10 px-4 text-sm"
+    type="button"
+  >
+    Primary
+  </button>
+  <button
+    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-[2px] font-medium whitespace-nowrap transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-45 cursor-pointer bg-[var(--signal)] text-[var(--signal-fg)] border border-[var(--signal)] hover:bg-[var(--signal-hover)] h-10 px-4 text-sm"
+    type="button"
+  >
+    Request blood
+  </button>
+  <button
+    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-[2px] font-medium whitespace-nowrap transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-45 cursor-pointer bg-transparent text-[var(--ink)] underline underline-offset-4 decoration-[var(--ink)] hover:text-[var(--signal)] hover:decoration-[var(--signal)] !px-0 !h-auto h-10 px-4 text-sm"
+    type="button"
+  >
+    Donor link
+  </button>
+</div>
+`;
+
+exports[`Ward Board UI primitives > renders Row with blood group monogram, meta, status, and actions 1`] = `
+<div
+  class="border-b border-[var(--rule)] bg-[var(--surface)] transition-colors duration-150 ease-out hover:bg-[var(--bg)]"
+>
+  <div
+    class="grid grid-cols-[64px_minmax(0,1fr)] md:grid-cols-[76px_minmax(0,1.5fr)_minmax(110px,0.8fr)_auto_auto] items-center gap-x-4 gap-y-2.5 px-3 sm:px-4 py-3.5"
+  >
+    <div
+      class="row-span-2 md:row-span-1 flex items-center justify-start"
+    >
+      <span
+        class="font-mono-tabular font-semibold text-[32px] sm:text-[40px] leading-none tracking-[-0.02em] text-[var(--ink)] select-none"
+      >
+        O+
+      </span>
+    </div>
+    <div
+      class="min-w-0"
+    >
+      <div
+        class="text-sm sm:text-base font-semibold text-[var(--ink)] truncate"
+      >
+        Kauvery Hospital Tennur
+      </div>
+      <div
+        class="text-xs sm:text-sm text-[var(--ink-2)] truncate mt-0.5"
+      >
+        Tennur, Tiruchirappalli
+      </div>
+    </div>
+    <div
+      class="col-start-2 md:col-start-auto text-xs font-mono-tabular text-[var(--ink-2)] whitespace-nowrap"
+    >
+      2 units · 4m ago
+    </div>
+    <div
+      class="col-start-2 md:col-start-auto flex flex-wrap items-center gap-1.5"
+    >
+      <span
+        class="inline-flex items-center gap-1.5 rounded-[2px] border bg-[var(--surface)] px-2 py-0.5 text-xs font-medium whitespace-nowrap border-[var(--rule)] text-[var(--ink)]"
+      >
+        <span
+          aria-hidden="true"
+          class="inline-block w-2 h-2 shrink-0 rounded-[1px] bg-[var(--wait)]"
+        />
+        <span>
+          Open
+        </span>
+      </span>
+    </div>
+    <div
+      class="col-span-2 md:col-span-1 flex flex-wrap items-center justify-start md:justify-end gap-2 pt-1 md:pt-0"
+    >
+      <button
+        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-[2px] font-medium whitespace-nowrap transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-45 cursor-pointer bg-[var(--ink)] text-[var(--surface)] border border-[var(--ink)] hover:opacity-90 h-8 px-3 text-xs"
+        type="button"
+      >
+        Accept
+      </button>
+    </div>
+  </div>
+</div>
+`;
