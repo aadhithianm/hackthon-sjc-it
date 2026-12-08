@@ -711,7 +711,7 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO v_donor FROM public.profiles WHERE id = v_uid;
+  SELECT * INTO v_donor FROM public.profiles p WHERE p.id = v_uid;
   IF NOT FOUND OR v_donor.account_status <> 'active' OR v_donor.role <> 'donor' THEN
     RAISE EXCEPTION 'Only active donors can accept requests' USING ERRCODE = '42501';
   END IF;
@@ -1052,7 +1052,7 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO v_donor FROM public.profiles WHERE id = v_uid;
+  SELECT * INTO v_donor FROM public.profiles p WHERE p.id = v_uid;
   IF NOT FOUND OR v_donor.role <> 'donor' OR v_donor.account_status <> 'active' THEN
     RAISE EXCEPTION 'Active donor profile required' USING ERRCODE = '42501';
   END IF;
@@ -1093,8 +1093,8 @@ BEGIN
   ORDER BY
     (br.accepted_donor_id = v_uid) DESC,
     CASE br.urgency WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 ELSE 3 END ASC,
-    compatibility_rank ASC,
-    distance_km ASC;
+    public.is_blood_compatible(v_donor.blood_group, br.blood_group, br.compatibility_mode) ASC,
+    round(COALESCE(public.haversine_km(br.lat, br.lng, v_donor.lat, v_donor.lng), 0)::numeric, 2) ASC;
 END;
 $$;
 

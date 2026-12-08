@@ -20,9 +20,10 @@ DECLARE
   v_uid_don9     uuid := '33333333-3333-4333-8333-333333333309'; -- O+, 35-day cooldown
   v_uid_don10    uuid := '33333333-3333-4333-8333-333333333310'; -- A+, unavailable
 
-  v_req_open     uuid := '44444444-4444-4444-8444-444444444401';
-  v_req_matched  uuid := '44444444-4444-4444-8444-444444444403';
+  v_req_open      uuid := '44444444-4444-4444-8444-444444444401';
+  v_req_matched   uuid := '44444444-4444-4444-8444-444444444403';
   v_req_fulfilled uuid := '44444444-4444-4444-8444-444444444404';
+  v_req_expired   uuid := '44444444-4444-4444-8444-444444444405';
 
   v_count        integer;
   v_res          jsonb;
@@ -33,6 +34,32 @@ DECLARE
   v_don1_before  integer;
   v_don1_after   integer;
 BEGIN
+  -- Normalize seeded fixture state inside this rolled-back transaction so tests
+  -- remain deterministic even after interactive UI testing.
+  UPDATE public.profiles SET is_available = true,  last_donation_date = now() - interval '120 days', account_status = 'active' WHERE id = v_uid_don1;
+  UPDATE public.profiles SET is_available = true,  last_donation_date = now() - interval '150 days', account_status = 'active' WHERE id = v_uid_don2;
+  UPDATE public.profiles SET is_available = true,  last_donation_date = now() - interval '95 days',  account_status = 'active' WHERE id = v_uid_don4;
+  UPDATE public.profiles SET is_available = true,  last_donation_date = now() - interval '35 days',  account_status = 'active' WHERE id = v_uid_don9;
+  UPDATE public.profiles SET is_available = false, account_status = 'active' WHERE id = v_uid_don10;
+  UPDATE public.profiles SET account_status = 'active' WHERE id IN (v_uid_req, v_uid_req2, v_uid_coord);
+
+  UPDATE public.blood_requests
+  SET status = 'open', accepted_donor_id = NULL, matched_at = NULL, fulfilled_at = NULL, expires_at = now() + interval '6 hours'
+  WHERE id = v_req_open;
+
+  UPDATE public.blood_requests
+  SET status = 'matched', accepted_donor_id = v_uid_don4, matched_at = now() - interval '19 minutes', fulfilled_at = NULL, expires_at = now() + interval '2 hours'
+  WHERE id = v_req_matched;
+
+  UPDATE public.blood_requests
+  SET status = 'open', accepted_donor_id = NULL, expires_at = now() - interval '20 minutes'
+  WHERE id = v_req_expired;
+
+  UPDATE public.request_matches
+  SET response = 'pending', responded_at = NULL
+  WHERE donor_id IN (v_uid_don1, v_uid_don2)
+    AND responded_at > (now() - interval '15 minutes');
+
   -- --------------------------------------------------------------------------
   -- TEST 1: Signup role clamping trigger blocks self-elevation to coordinator
   -- --------------------------------------------------------------------------
@@ -153,6 +180,11 @@ BEGIN
   -- --------------------------------------------------------------------------
   -- TEST 7: Matching RPC ranks exact + distance and excludes 90-day cooldown & paused
   -- --------------------------------------------------------------------------
+  -- Isolate Test 7 from any live requests created during UI testing (rolled back at end)
+  DELETE FROM public.blood_requests
+  WHERE requester_id = v_uid_req
+    AND id NOT IN (v_req_open, v_req_matched);
+
   PERFORM set_config('request.jwt.claim.sub', v_uid_req::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
 
@@ -178,9 +210,14 @@ BEGIN
     RAISE EXCEPTION 'TEST 7c FAILED: unavailable donor appeared in matches!';
   END IF;
 
-  -- Rate limit check: u_req_demo already has req_open_crit, req_matched (not open), + v_new_req_id (2 open).
-  -- Create 3rd open request (succeeds), then 4th open request (must fail rate limit).
-  PERFORM public.create_blood_request_and_match('A+', 1, 'normal', 'priority', 10.8240, 78.6869, 'Thillai Nagar');
+  -- Rate limit check: fill up to 3 concurrent open requests, then verify 4th is rejected.
+  WHILE (
+    SELECT count(*)
+    FROM public.blood_requests
+    WHERE requester_id = v_uid_req AND status = 'open' AND expires_at > now()
+  ) < 3 LOOP
+    PERFORM public.create_blood_request_and_match('A+', 1, 'normal', 'priority', 10.8240, 78.6869, 'Thillai Nagar');
+  END LOOP;
   BEGIN
     PERFORM public.create_blood_request_and_match('B+', 1, 'normal', 'priority', 10.8240, 78.6869, 'Thillai Nagar');
     RAISE EXCEPTION 'TEST 7d FAILED: rate limit allowed >3 concurrent open requests!';
@@ -217,9 +254,13 @@ BEGIN
   END;
   RESET ROLE;
 
-  -- 8c: Eligible O+ donor accepts -> succeeds
+  -- 8c: Eligible O+ donor sees request in get_donor_feed() and accepts -> succeeds
   PERFORM set_config('request.jwt.claim.sub', v_uid_don1::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO v_count FROM public.get_donor_feed() WHERE id = v_new_req_id;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'TEST 8c FAILED: get_donor_feed() did not return v_new_req_id for eligible O+ donor';
+  END IF;
   v_res := public.accept_blood_request(v_new_req_id);
   IF (v_res->'request'->>'status') <> 'matched' THEN
     RAISE EXCEPTION 'TEST 8c FAILED: status not matched after accept';
