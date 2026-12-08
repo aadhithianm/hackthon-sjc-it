@@ -100,7 +100,7 @@
     "cancelConfirmBody": "This closes the request and notifies any matched donor. You can raise a new request later."
   },
   "landing": {
-    "headline": "Urgent blood requests matched to nearby Trichy donors in minutes",
+    "headline": "Urgent blood matched in Trichy",
     "subhead": "Live hospital ward board for Tiruchirappalli with 90-day eligibility checks and atomic single-donor locking.",
     "primaryCta": "Request blood",
     "secondaryCta": "I'm a donor",
@@ -108,6 +108,7 @@
     "boardSub": "Latest active requests across Tiruchirappalli",
     "boardEmpty": "No open ward requests on the live board right now.",
     "boardOffline": "Sign in or connect Supabase to stream live ward requests.",
+    "mapCaption": "Live: donors within reach of each open request",
     "step1Num": "01",
     "step1Title": "Request",
     "step1Desc": "Enter blood group, units, urgency, and hospital area across Tiruchirappalli.",
