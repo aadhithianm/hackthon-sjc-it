@@ -6,6 +6,7 @@ import { requestService } from '../../services/requestService';
 import { formatDistanceToNow } from '../../utils/dateUtils';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { buttonVariants } from '../../lib/buttonStyles';
 import { Stat } from '../../components/ui/Stat';
 import { Row } from '../../components/ui/Row';
 import { Empty } from '../../components/ui/Empty';
@@ -171,10 +172,8 @@ const RequesterDashboard = () => {
           <Button variant="outline" size="sm" onClick={loadRequests}>
             {t.actions.refresh}
           </Button>
-          <Link to="/request">
-            <Button variant="signal" size="sm">
-              {t.nav.createRequest}
-            </Button>
+          <Link to="/request" className={buttonVariants({ variant: 'signal', size: 'sm' })}>
+            {t.nav.createRequest}
           </Link>
         </div>
       </div>
@@ -198,8 +197,8 @@ const RequesterDashboard = () => {
               : 'Dispatch a request to notify nearby 90-day-eligible Tiruchirappalli donors.'
           }
           action={
-            <Link to="/request">
-              <Button variant="signal">{t.nav.createRequest}</Button>
+            <Link to="/request" className={buttonVariants({ variant: 'signal' })}>
+              {t.nav.createRequest}
             </Link>
           }
         />
