@@ -1,31 +1,37 @@
-# Phase 4 — Design & UX Decisions (`DESIGN_DECISIONS.md`)
+# Phase 4 (v2) — "Ward Board" Design Decisions (`DESIGN_DECISIONS.md`)
 
-Guided by the installed `unslop`, `impeccable`, and `web-design-guidelines` skills, plus `21st.dev` / `shadcn` composable primitive patterns (`cva` + `cn`).
+Supersedes v1 clinical-card layout. Built with `unslop`, `impeccable`, `web-design-guidelines`, and `cva` + `cn` composable primitives.
 
-## 1. Visual Direction & Anti-Slop Rules
-- **Character**: Urgent, clinical, civic — modeled after a hospital blood-bank dispatch ledger rather than a generic SaaS landing page.
-- **What Was Removed**:
-  - Dropped all purple/indigo dark-mode gradients, hero blurs/blobs, pulsing CSS rings, gradient text, emoji prefixes (`👋`, `🩸`, `📍`), eyebrow kickers above headings, and fabricated marketing numbers (`10,000+ Active Donors`, `5,000+ Lives Saved`).
-  - Replaced `Inter` (`[overused-font]`) and warm cream `#FAF7F2` (`[cream-palette]` flagged by `impeccable detect`) with a deliberate clinical palette.
+## 1. Visual Direction: Hospital Ward Board / Departure Board
+- **Core Grammar**: Rows, not cards. Every list (live board, donor feed, coordinator queue, ranked donors) renders as a ruled row with a large `Spline Sans Mono` blood group monogram on the left (`28px`–`44px`), `1px` row dividers (`#D5D8D2`), and `2px` structural ink rules (`#0E1210`).
+- **Hard Bans Enforced**:
+  - Zero card grids, nested cards, `rounded-2xl`/`3xl`, drop shadows, gradients, blurs, glows, glassmorphism, pulsing rings, blob backgrounds, emojis, eyebrow kickers, icon-in-circle rows, or fabricated marketing stats.
+  - Replaced `Inter` / `Bricolage` / `IBM Plex` with `Anek Latin` + `Anek Tamil` (matched proportions for `EN` / `தமிழ்` parity) and `Spline Sans Mono` (tabular-nums).
 
-## 2. Color System (WCAG AA >= 4.5:1)
-- **Canvas & Surfaces**: Clinical porcelain (`#F4F6F9`), crisp white cards (`#FFFFFF`), subtle inset (`#EAEEF4`), hairline borders (`#DDE3EC` / `#C2CBD9`).
-- **Ink Hierarchy**: Primary `#111827`, Secondary `#374151`, Muted `#4B5563`.
-- **Placeholders**: Explicitly set `#525B68` (`opacity: 1`) on `input::placeholder` and `textarea::placeholder` after `impeccable detect` flagged default browser `#8c8a89` at `3.4:1`; `#525B68` on `#FFFFFF` exceeds `6.5:1`.
-- **Primary Accent**: Arterial crimson (`#A3122D` / hover `#860D23`) with soft highlight (`#FDF2F4`) and border (`#F2C0CA`).
-- **Semantic Status Tokens**: Surgical teal for fulfilled/ready (`#0F766E` / `#F0FDFA`), amber for urgent/open (`#92400E` / `#FFFBEB`), cobalt for matched (`#1E40AF` / `#EFF6FF`).
+## 2. Token Architecture (`src/styles/tokens.css` & `tailwind.config.js`)
+| Token | Value | Purpose |
+|---|---|---|
+| `--bg` | `#F1F2EE` | Cool bone canvas |
+| `--surface` | `#FFFFFF` | Ruled tables, rows, and forms |
+| `--ink` | `#0E1210` | Primary text, structural 2px rules, primary buttons |
+| `--ink-2` | `#3B423E` | Secondary metadata and descriptions |
+| `--ink-3` | `#555D58` | Muted text & input placeholders (`>= 4.5:1` contrast, `opacity: 1`) |
+| `--rule` | `#D5D8D2` | `1px` row dividers |
+| `--signal` | `#C62E14` | Single signal accent (urgent actions, critical markers, `:focus-visible`) |
+| `--ok` | `#1C6B45` | Fulfilled / available |
+| `--wait` | `#8A5A00` | Open / cooldown active |
+| `--info` | `#1F4E9C` | Matched / en route |
 
-## 3. Typography & Tamil Rendering
-- **Display**: `Bricolage Grotesque` (weights 500, 600; `-0.025em` tracking on large display headings only; `text-wrap: balance`).
-- **Body / UI**: `IBM Plex Sans` paired with `Noto Sans Tamil` (weights 400, 500, 600) loaded via `index.html` for crisp Tamil Unicode rendering (`தமிழ்`) across every route.
-- **Tabular / Technical Data**: `IBM Plex Mono` (`font-variant-numeric: tabular-nums`) reserved strictly for blood groups, km distances, phone numbers, counts, and expiry countdowns.
+- Radius is `2px` across buttons, inputs, badges, and segmented controls.
+- Status is always paired with a square marker (`8x8px`) and text label, never color alone.
 
-## 4. Primitives & Layout Rhythm
-- **Composable Primitives**: Built `src/components/ui/Button.jsx`, `Badge.jsx`, and `Card.jsx` using `class-variance-authority` (`cva`) and `cn()` (`clsx` + `tailwind-merge`), matching the verified `shadcn` / `21st.dev` primitive structure restyled to BloodBridge tokens.
-- **Landing Hero**: Asymmetric split (`lg:grid-cols-12`) pairing a concise headline and two clear actions (`Dispatch a request`, `Sign in as donor`) with an authentic Tiruchirappalli live dispatch preview card.
-- **Navigation & Mobile 360px**: Desktop collapsible `Sidebar` (`w-64` / `w-[72px]`) + sticky `Header` with `EN` / `தமிழ்` toggle & notification popover + mobile `BottomNav` (`min-h-11` touch targets). Added `grid-cols-1 min-w-0` on responsive grids after live `360x800` testing caught a 93px horizontal overflow in `Landing.jsx`.
+## 3. Navigation & Layout Shell
+- **Top Bar (`Header.jsx`)**: Wordmark left, center-left route links with `2px` active underline, right `EN | தமிழ்` `Segmented` control, theme toggle, notifications popover, and sign out; anchored by a `2px` structural rule.
+- **Mobile (`<= 768px`)**: Top bar collapses to wordmark + toggles; fixed `BottomNav` (`min-h-12`, max 4 items) sits at the bottom.
+- **Urgent Alert (`UrgentNotificationBanner.jsx`)**: Full-width signal banner (`role="alert"`) directly below the top bar, dismissible, with one action. Modals are reserved strictly for destructive confirm (`ConfirmModal.jsx`).
 
-## 5. Accessibility & Browser Surface Polish
-- Custom `::selection`, `caret-color`, scrollbars, and `:focus-visible` `2px` crimson outline with `2px` offset.
-- Explicit `htmlFor` + `id` bindings on all form fields, `role="alert"` on error banners, `role="dialog"` + `aria-modal="true"` on urgent alert modal, and `aria-label` on icon-only controls.
-- Verified with `impeccable detect` at both `360x800` and `1280x800`: **0 anti-patterns, 0 advisories**.
+## 4. Key Route Redesigns
+- **Landing (`/`)**: 7-col asymmetric headline (`72px` desktop) + single primary CTA (`Request blood`) + text link (`I'm a donor →`) paired with a 5-col live Ward Board streaming latest 6 requests from Supabase (`get_public_ward_board` + Realtime) and a 3-step ruled horizontal strip (`01 Request` / `02 Match` / `03 Confirm`).
+- **Dispatch Request (`/request`, `/requester/create`)**: 7-col single-page form with fixed mobile submit bar + 5-col sticky live match preview (`get_eligible_donor_preview`) showing eligible donor counts by distance band (`Within 5 km`, `5 to 10 km`, `10 to 25 km`).
+- **Donor Board (`/donor`, `/donor/requests`)**: Large availability switch + next-eligible date in mono, ruled request rows (`Accept` / `Decline`) with inline expansion for unlocked contact & hospital directions, and a 2-col donation history table.
+- **Coordinator Ward Desk (`/coordinator`)**: 4-col queue with underline status tabs + 8-col detail pane with status timeline, verified contact handoff, and ranked donor shortlist with `Assign top donor` (`coordinator_assign_donor`).

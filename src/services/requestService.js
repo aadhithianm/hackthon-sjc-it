@@ -124,7 +124,7 @@ export const requestService = {
           schema: 'public',
           table: 'blood_requests',
         },
-        () => onChange()
+        (payload) => onChange(payload)
       )
       .subscribe();
 
@@ -157,7 +157,7 @@ export const requestService = {
           table: 'blood_requests',
           filter: `requester_id=eq.${userId}`,
         },
-        () => onChange()
+        (payload) => onChange(payload)
       )
       .subscribe();
 

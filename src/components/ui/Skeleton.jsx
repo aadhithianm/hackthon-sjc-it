@@ -6,18 +6,18 @@ export function Skeleton({ className }) {
 
 export function SkeletonRows({ count = 4 }) {
   return (
-    <div className="border-t-2 border-[var(--rule-structural)] bg-[var(--surface)] divide-y divide-[var(--rule)]">
+    <div className="border-t-2 border-[var(--rule-structural)] bg-[var(--surface)] divide-y divide-[var(--rule)] overflow-hidden">
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="grid grid-cols-[64px_1fr_auto] items-center gap-4 px-4 py-4"
+          className="grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-3.5"
         >
-          <Skeleton className="h-9 w-12" />
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-48 max-w-full" />
-            <Skeleton className="h-3 w-32 max-w-full" />
+          <Skeleton className="h-8 w-11" />
+          <div className="min-w-0 space-y-2">
+            <Skeleton className="h-4 w-36 max-w-full" />
+            <Skeleton className="h-3 w-24 max-w-full" />
           </div>
-          <Skeleton className="h-7 w-20" />
+          <Skeleton className="h-6 w-14 shrink-0" />
         </div>
       ))}
     </div>

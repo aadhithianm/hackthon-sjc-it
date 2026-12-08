@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -7,21 +7,35 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import { formatDistanceToNow } from '../utils/dateUtils';
 import { ROLE_HOME } from '../utils/roleHome';
 import Header from '../components/layout/Header';
-import { Button } from '../components/ui/Button';
+import NetworkMap from '../components/NetworkMap';
 import { Badge } from '../components/ui/Badge';
 import { Segmented } from '../components/ui/Segmented';
 import { SkeletonRows } from '../components/ui/Skeleton';
+import { buttonVariants } from '../lib/buttonStyles';
 
 const Landing = () => {
   const { user, isAuthenticated } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [requestEvent, setRequestEvent] = useState(null);
+  const seenIdsRef = useRef(new Set());
+  const eventSeqRef = useRef(0);
 
-  const loadBoard = useCallback(async () => {
+  const loadBoard = useCallback(async (triggerNew = false) => {
     try {
       const data = await requestService.getPublicWardBoard(6);
       setRows(data);
+      if (triggerNew) {
+        const unseen = data.find((r) => r?.id && !seenIdsRef.current.has(r.id));
+        if (unseen) {
+          eventSeqRef.current += 1;
+          setRequestEvent({ seq: eventSeqRef.current, request: unseen });
+        }
+      }
+      data.forEach((r) => {
+        if (r?.id) seenIdsRef.current.add(r.id);
+      });
     } catch {
       setRows([]);
     } finally {
@@ -34,7 +48,11 @@ const Landing = () => {
     requestService
       .getPublicWardBoard(6)
       .then((data) => {
-        if (active) setRows(data);
+        if (!active) return;
+        setRows(data);
+        data.forEach((r) => {
+          if (r?.id) seenIdsRef.current.add(r.id);
+        });
       })
       .catch(() => {
         if (active) setRows([]);
@@ -43,8 +61,16 @@ const Landing = () => {
         if (active) setLoading(false);
       });
 
-    const unsubscribe = requestService.subscribeToPublicWardBoard(() => {
-      if (active) loadBoard();
+    const unsubscribe = requestService.subscribeToPublicWardBoard((payload) => {
+      if (!active) return;
+      if (payload?.eventType === 'INSERT' && payload?.new) {
+        if (payload.new.id) seenIdsRef.current.add(payload.new.id);
+        eventSeqRef.current += 1;
+        setRequestEvent({ seq: eventSeqRef.current, request: payload.new });
+        loadBoard(false);
+      } else {
+        loadBoard(true);
+      }
     });
 
     return () => {
@@ -82,10 +108,11 @@ const Landing = () => {
               {t.landing.subhead}
             </p>
             <div className="flex flex-wrap items-center gap-6 pt-1">
-              <Link to={requestTarget}>
-                <Button variant="signal" size="lg">
-                  {t.landing.primaryCta}
-                </Button>
+              <Link
+                to={requestTarget}
+                className={buttonVariants({ variant: 'signal', size: 'lg' })}
+              >
+                {t.landing.primaryCta}
               </Link>
               <Link
                 to={donorTarget}
@@ -153,6 +180,12 @@ const Landing = () => {
             </div>
             <p className="text-xs text-[var(--ink-3)] mt-2">{t.landing.boardSub}</p>
           </div>
+        </section>
+
+        {/* Network Map band */}
+        <section aria-label="Tiruchirappalli donor network" className="mb-10">
+          <NetworkMap latestRequest={rows[0] || null} requestEvent={requestEvent} />
+          <p className="text-xs text-[var(--ink-3)] mt-2">{t.landing.mapCaption}</p>
         </section>
 
         {/* 3-step ruled horizontal strip */}

@@ -14,8 +14,8 @@ export function Segmented({
       aria-label={ariaLabel}
       className={cn(
         variant === 'boxed'
-          ? 'inline-flex items-center border border-[var(--ink)] rounded-[2px] bg-[var(--surface)] divide-x divide-[var(--ink)]'
-          : 'inline-flex items-center gap-4 border-b border-[var(--rule)] overflow-x-auto max-w-full',
+          ? 'inline-flex w-fit items-center border border-[var(--ink)] rounded-[2px] bg-[var(--surface)] divide-x divide-[var(--ink)]'
+          : 'inline-flex w-fit items-center gap-4 border-b border-[var(--rule)] overflow-x-auto max-w-full',
         className
       )}
     >

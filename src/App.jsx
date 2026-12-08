@@ -26,12 +26,23 @@ function AppRoutes() {
     <Router>
       <AuthProvider>
         <NotificationProvider>
-          <Toaster position="top-right" richColors theme={resolvedTheme} />
+          <Toaster position="top-right" theme={resolvedTheme} />
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+
+            {/* Shared /request dispatch route for requester & coordinator */}
+            <Route
+              element={
+                <ProtectedRoute allowedRoles={['requester', 'coordinator']}>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/request" element={<CreateRequest />} />
+            </Route>
 
             {/* Donor routes */}
             <Route

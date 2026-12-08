@@ -33,6 +33,16 @@ export const coordinatorService = {
     return data;
   },
 
+  async assignDonor(requestId, donorId) {
+    const client = requireSupabase();
+    const { data, error } = await client.rpc('coordinator_assign_donor', {
+      p_request_id: requestId,
+      p_donor_id: donorId,
+    });
+    if (error) throw error;
+    return data;
+  },
+
   subscribeToAllRequests(onChange) {
     if (!isSupabaseConfigured || !supabase) return () => {};
     const channel = supabase

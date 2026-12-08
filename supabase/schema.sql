@@ -1173,7 +1173,190 @@ BEGIN
 END;
 $$;
 
--- Restrict RPC execution to authenticated users
+-- 7.8 Public anonymized Ward Board summary (zero PII; for Landing live board)
+CREATE OR REPLACE FUNCTION public.get_public_ward_board(p_limit integer DEFAULT 6)
+RETURNS TABLE (
+  id uuid,
+  blood_group public.blood_group_type,
+  units_needed integer,
+  urgency public.urgency_level,
+  status public.request_status_type,
+  locality text,
+  hospital_name text,
+  created_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    br.id,
+    br.blood_group,
+    br.units_needed,
+    br.urgency,
+    br.status,
+    br.locality,
+    br.hospital_name,
+    br.created_at
+  FROM public.blood_requests br
+  WHERE br.status IN ('open', 'matched', 'in_progress')
+    AND br.expires_at > now()
+  ORDER BY
+    CASE br.urgency WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 ELSE 3 END ASC,
+    br.created_at DESC
+  LIMIT GREATEST(1, LEAST(COALESCE(p_limit, 6), 12));
+$$;
+
+-- 7.9 Aggregate eligible donor counts by distance band (zero PII; for /request live preview)
+CREATE OR REPLACE FUNCTION public.get_eligible_donor_preview(
+  p_blood_group public.blood_group_type,
+  p_compatibility_mode public.compatibility_mode_type DEFAULT 'priority',
+  p_lat double precision DEFAULT 10.8169,
+  p_lng double precision DEFAULT 78.6889
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := (SELECT auth.uid());
+  v_result jsonb;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT jsonb_build_object(
+    'within_5km', count(*) FILTER (WHERE dist_km <= 5),
+    'band_5_10km', count(*) FILTER (WHERE dist_km > 5 AND dist_km <= 10),
+    'band_10_25km', count(*) FILTER (WHERE dist_km > 10 AND dist_km <= 25)
+  )
+  INTO v_result
+  FROM (
+    SELECT public.haversine_km(p_lat, p_lng, d.lat, d.lng) AS dist_km
+    FROM public.profiles d
+    WHERE d.role = 'donor'
+      AND d.account_status = 'active'
+      AND d.is_available = true
+      AND d.id <> v_uid
+      AND d.lat IS NOT NULL
+      AND d.lng IS NOT NULL
+      AND public.is_donor_eligible(d.last_donation_date)
+      AND public.is_blood_compatible(d.blood_group, p_blood_group, p_compatibility_mode) > 0
+  ) ranked;
+
+  RETURN v_result;
+END;
+$$;
+
+-- 7.10 Coordinator manual assignment of a ranked compatible donor
+CREATE OR REPLACE FUNCTION public.coordinator_assign_donor(
+  p_request_id uuid,
+  p_donor_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := (SELECT auth.uid());
+  v_donor public.profiles%ROWTYPE;
+  v_request public.blood_requests%ROWTYPE;
+  v_compat integer;
+  v_donation_id uuid;
+BEGIN
+  IF v_uid IS NULL OR NOT public.is_coordinator() THEN
+    RAISE EXCEPTION 'Coordinator role required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_donor FROM public.profiles p WHERE p.id = p_donor_id;
+  IF NOT FOUND OR v_donor.role <> 'donor' OR v_donor.account_status <> 'active' THEN
+    RAISE EXCEPTION 'Active donor profile required' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF NOT v_donor.is_available OR NOT public.is_donor_eligible(v_donor.last_donation_date) THEN
+    RAISE EXCEPTION 'Selected donor is currently unavailable or in 90-day cooldown' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT * INTO v_request FROM public.blood_requests WHERE id = p_request_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Blood request not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  v_compat := public.is_blood_compatible(v_donor.blood_group, v_request.blood_group, v_request.compatibility_mode);
+  IF v_compat = 0 THEN
+    RAISE EXCEPTION 'Donor blood group is incompatible with request' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.blood_requests
+  SET status = 'matched',
+      accepted_donor_id = p_donor_id,
+      matched_at = now()
+  WHERE id = p_request_id
+    AND status = 'open'
+    AND expires_at > now()
+  RETURNING * INTO v_request;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Request is already matched, closed, or expired' USING ERRCODE = 'P0001';
+  END IF;
+
+  INSERT INTO public.request_matches (request_id, donor_id, compatibility_rank, distance_km, match_score, response, responded_at)
+  VALUES (
+    p_request_id,
+    p_donor_id,
+    v_compat,
+    round(COALESCE(public.haversine_km(v_request.lat, v_request.lng, v_donor.lat, v_donor.lng), 0)::numeric, 2),
+    0,
+    'accepted',
+    now()
+  )
+  ON CONFLICT (request_id, donor_id)
+  DO UPDATE SET response = 'accepted', responded_at = now();
+
+  INSERT INTO public.donations (request_id, donor_id, requester_id, blood_group, status)
+  VALUES (p_request_id, p_donor_id, v_request.requester_id, v_request.blood_group, 'scheduled')
+  RETURNING id INTO v_donation_id;
+
+  INSERT INTO public.notifications (recipient_id, type, title, message, payload, is_urgent)
+  VALUES
+    (
+      v_request.requester_id,
+      'request_matched',
+      'Donor Assigned',
+      split_part(v_donor.full_name, ' ', 1) || ' (' || v_donor.blood_group::text || ') was assigned to your ' || v_request.blood_group::text || ' request.',
+      jsonb_build_object('request_id', p_request_id, 'donation_id', v_donation_id, 'donor_id', p_donor_id),
+      true
+    ),
+    (
+      p_donor_id,
+      'request_matched',
+      'Assigned to Blood Request',
+      'Coordinator assigned you to a ' || v_request.blood_group::text || ' request in ' || v_request.locality || '.',
+      jsonb_build_object('request_id', p_request_id, 'donation_id', v_donation_id),
+      true
+    );
+
+  RETURN jsonb_build_object(
+    'request', to_jsonb(v_request),
+    'donation_id', v_donation_id
+  );
+END;
+$$;
+
+-- Restrict RPC execution to authenticated users (and anon only for anonymized ward board)
+REVOKE ALL ON FUNCTION public.get_public_ward_board(integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_ward_board(integer) TO anon, authenticated;
+
+REVOKE ALL ON FUNCTION public.get_eligible_donor_preview(public.blood_group_type, public.compatibility_mode_type, double precision, double precision) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_eligible_donor_preview(public.blood_group_type, public.compatibility_mode_type, double precision, double precision) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.coordinator_assign_donor(uuid, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.coordinator_assign_donor(uuid, uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.create_blood_request_and_match(public.blood_group_type, integer, public.urgency_level, public.compatibility_mode_type, double precision, double precision, text, text, text, integer, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_blood_request_and_match(public.blood_group_type, integer, public.urgency_level, public.compatibility_mode_type, double precision, double precision, text, text, text, integer, text) TO authenticated;
 

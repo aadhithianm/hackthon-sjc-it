@@ -31,7 +31,7 @@ During medical emergencies in cities like **Tiruchirappalli**, families rely on 
   - Supabase Auth (email/password)
   - Supabase Realtime (`notifications` and `blood_requests` publications) + 30s polling fallback
 - **Testing & CI/CD:** Vitest, React Testing Library (`@testing-library/react`, `@testing-library/jest-dom`), ESLint 9, GitHub Actions → GitHub Pages
-- **Localization:** English (`en`) and Tamil (`ta`) UI toggle ([src/i18n/translations.js](src/i18n/translations.js))
+- **Localization:** English (`en`) and Tamil (`ta`) UI toggle ([src/i18n/en.json](src/i18n/en.json), [src/i18n/ta.json](src/i18n/ta.json))
 
 ---
 
@@ -157,31 +157,36 @@ Routing uses `HashRouter` (`/#/...`) for static GitHub Pages compatibility:
 
 | Route | Access | Description |
 |---|---|---|
-| `/` | Public | Landing page (`EN` / `TA` toggle + clinical preview) |
-| `/login` | Public | Email/password login + one-click demo credential autofill |
+| `/` | Public | Ward Board landing (`EN` / `தமிழ்` toggle + live 6-row Supabase ward board) |
+| `/login` | Public | Email/password login + demo credential rows |
 | `/register` | Public | Requester or donor self-registration (`coordinator` blocked) |
 | `/forgot-password` | Public | Password reset request & recovery flow |
-| `/donor` | `donor` | Donor dashboard, 90-day cooldown tracker, compatible feed |
-| `/donor/requests` | `donor` | Matched/active blood requests & unlocked requester contact |
-| `/donor/profile` | `donor` | Profile, blood group, Tiruchirappalli locality & availability |
-| `/requester` | `requester` | Request status tracker, top matched donors, unlocked donor contact |
-| `/requester/create` | `requester` | 3-step emergency request creation & instant matching |
+| `/request` | `requester`, `coordinator` | Single-page dispatch form + sticky live distance-band match preview |
+| `/donor` | `donor` | Donor availability switch, near-you request rows (inline contact & directions), 2-col history |
+| `/donor/requests` | `donor` | Ranked donor feed with `Accept` / `Decline` & underline filters |
+| `/donor/profile` | `donor` | Profile, blood group, Tiruchirappalli area & 90-day recovery gap |
+| `/requester` | `requester` | Request status rows, inline ranked donors, unlocked donor contact |
+| `/requester/create` | `requester` | Alias for `/request` |
 | `/requester/profile` | `requester` | Requester profile settings |
-| `/coordinator` | `coordinator` | Live coordinator metrics, unmatched urgency triage, expiry sweep |
-| `/coordinator/create` | `coordinator` | Create blood request on behalf of a hospital/requester |
+| `/coordinator` | `coordinator` | Master–detail triage desk (4-col queue + 8-col timeline & ranked donor assign) |
+| `/coordinator/create` | `coordinator` | Alias for `/request` |
 | `/coordinator/profile` | `coordinator` | Coordinator profile settings |
+
+---
+
+## Tiruchirappalli Network Map (Landing Page)
+
+The landing page includes a flat, top-down equirectangular map of Tiruchirappalli rendered with Three.js (`OrthographicCamera`, lazy-loaded after first paint on capable desktops; static SVG fallback on mobile `<= 768px`, `prefers-reduced-motion`, or `?static=1`). Ink squares mark hospital dispatch points and grey squares mark donors (full opacity when eligible/available, 40% when paused); when a new request arrives over Supabase Realtime, lines grow to the nearest compatible donors and highlight the closest match in signal red. To protect privacy for unauthenticated visitors, the map reads only the `public_landing_nodes` view—which strips all IDs, names, phones, and addresses, rounds coordinates to 2 decimal places (~1 km), and caps output at 60 rows (with an offline Tiruchirappalli seed fallback).
 
 ---
 
 ## Screenshots
 
-> Add captured screenshots after running the app locally (`npm run dev`) or from the live GitHub Pages deployment:
-
 | View | Preview |
 |---|---|
-| Landing Page (`EN` / `TA`) & Login (`360px` / Desktop) | `docs/screenshots/landing-and-login.png` *(capture before submission)* |
-| Requester Tracker & Unlocked Donor Contact | `docs/screenshots/requester-match.png` *(capture before submission)* |
-| Donor Urgent Feed & Coordinator Triage Queue | `docs/screenshots/donor-and-coordinator.png` *(capture before submission)* |
+| Landing Page — Desktop (`1280x800`) | [landing-desktop-1280.png](docs/screenshots/landing-desktop-1280.png) |
+| Landing Page — Tablet (`768x1024`) | [landing-tablet-768.png](docs/screenshots/landing-tablet-768.png) |
+| Landing Page — Mobile (`360x800`) | [landing-mobile-360.png](docs/screenshots/landing-mobile-360.png) |
 
 ---
 

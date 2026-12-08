@@ -9,6 +9,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { buttonVariants } from '../../lib/buttonStyles';
 import { Field } from '../../components/ui/Field';
 import { Row } from '../../components/ui/Row';
 import { fieldControlClass, fieldTextareaClass } from '../../lib/fieldStyles';
@@ -23,8 +24,7 @@ const CreateRequest = () => {
   const [submitting, setSubmitting] = useState(false);
   const [gpsCoords, setGpsCoords] = useState(null);
   const [gpsLoading, setGpsLoading] = useState(false);
-  const [preview, setPreview] = useState(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewState, setPreviewState] = useState({ key: '', data: null });
   const [result, setResult] = useState(null);
 
   const form = useForm({
@@ -47,13 +47,16 @@ const CreateRequest = () => {
   const selectedLocality = useWatch({ control: form.control, name: 'locality' });
   const selectedRadius = useWatch({ control: form.control, name: 'searchRadiusKm' });
 
+  const previewKey = `${selectedBloodGroup}|${selectedCompat}|${selectedLocality}|${gpsCoords?.lat ?? ''}|${gpsCoords?.lng ?? ''}`;
+  const preview = previewState.key === previewKey ? previewState.data : null;
+  const previewLoading = previewState.key !== previewKey;
+
   useEffect(() => {
     let active = true;
     const loc = TRICHY_LOCALITIES.find((l) => l.name === selectedLocality) || TRICHY_LOCALITIES[0];
     const lat = gpsCoords?.lat ?? loc.lat;
     const lng = gpsCoords?.lng ?? loc.lng;
 
-    setPreviewLoading(true);
     requestService
       .getEligibleDonorPreview({
         bloodGroup: selectedBloodGroup,
@@ -62,19 +65,16 @@ const CreateRequest = () => {
         lng,
       })
       .then((data) => {
-        if (active) setPreview(data);
+        if (active) setPreviewState({ key: previewKey, data });
       })
       .catch(() => {
-        if (active) setPreview(null);
-      })
-      .finally(() => {
-        if (active) setPreviewLoading(false);
+        if (active) setPreviewState({ key: previewKey, data: null });
       });
 
     return () => {
       active = false;
     };
-  }, [selectedBloodGroup, selectedCompat, selectedLocality, gpsCoords]);
+  }, [previewKey, selectedBloodGroup, selectedCompat, selectedLocality, gpsCoords]);
 
   const handleLocalityChange = (name) => {
     form.setValue('locality', name, { shouldValidate: true });
@@ -196,8 +196,8 @@ const CreateRequest = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-4 pt-2">
-          <Link to={homePath}>
-            <Button variant="primary">{t.nav.dashboard}</Button>
+          <Link to={homePath} className={buttonVariants({ variant: 'primary' })}>
+            {t.nav.dashboard}
           </Link>
           <Button variant="outline" onClick={() => setResult(null)}>
             {t.nav.createRequest}
