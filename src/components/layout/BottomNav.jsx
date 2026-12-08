@@ -1,7 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Home, HeartHandshake, User, PlusCircle, Shield } from 'lucide-react';
 
 const BottomNav = () => {
   const { user } = useAuth();
@@ -10,46 +9,49 @@ const BottomNav = () => {
 
   const roleBottomNav = {
     donor: [
-      { path: '/donor', icon: Home, label: t.nav.dashboard },
-      { path: '/donor/requests', icon: HeartHandshake, label: t.nav.requests },
-      { path: '/donor/profile', icon: User, label: t.nav.profile },
+      { path: '/donor', label: t.nav.dashboard },
+      { path: '/donor/requests', label: t.nav.requests },
+      { path: '/donor/profile', label: t.nav.profile },
     ],
     requester: [
-      { path: '/requester', icon: Home, label: t.nav.dashboard },
-      { path: '/requester/create', icon: PlusCircle, label: t.nav.createRequest },
-      { path: '/requester/profile', icon: User, label: t.nav.profile },
+      { path: '/requester', label: t.nav.dashboard },
+      { path: '/request', label: t.nav.createRequest },
+      { path: '/requester/profile', label: t.nav.profile },
     ],
     coordinator: [
-      { path: '/coordinator', icon: Shield, label: t.nav.coordinator },
-      { path: '/coordinator/create', icon: PlusCircle, label: t.nav.createRequest },
-      { path: '/coordinator/profile', icon: User, label: t.nav.profile },
+      { path: '/coordinator', label: t.nav.coordinator },
+      { path: '/request', label: t.nav.createRequest },
+      { path: '/coordinator/profile', label: t.nav.profile },
     ],
   };
 
-  const navItems = roleBottomNav[user?.role] || [];
+  const navItems = (roleBottomNav[user?.role] || []).slice(0, 4);
+  if (navItems.length === 0) return null;
 
   return (
     <nav
       aria-label="Mobile navigation"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-[#131922] border-t border-[#DDE3EC] dark:border-[#252F3F] pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--surface)] border-t-2 border-[var(--rule-structural)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="flex items-stretch justify-around h-16 px-2 gap-1">
+      <div className="flex items-stretch divide-x divide-[var(--rule)]">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          const Icon = item.icon;
+          const isActive =
+            location.pathname === item.path ||
+            (item.path === '/request' &&
+              (location.pathname === '/requester/create' ||
+                location.pathname === '/coordinator/create'));
           return (
             <Link
               key={item.path}
               to={item.path}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex-1 flex flex-col items-center justify-center gap-1 min-w-0 min-h-11 py-1.5 px-1 rounded-[8px] text-[11px] transition-colors ${
+              className={`flex-1 min-w-0 min-h-12 px-2 flex items-center justify-center text-xs text-center transition-colors duration-150 ${
                 isActive
-                  ? 'text-[#A3122D] dark:text-[#FDA4AF] font-semibold bg-[#FDF2F4]/70 dark:bg-[#2B121B]/70'
-                  : 'text-[#374151] dark:text-[#CBD5E1]'
+                  ? 'bg-[var(--ink)] text-[var(--surface)] font-semibold'
+                  : 'text-[var(--ink-2)] hover:bg-[var(--bg)] hover:text-[var(--ink)]'
               }`}
             >
-              <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} />
-              <span className="truncate max-w-full">{item.label}</span>
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}
