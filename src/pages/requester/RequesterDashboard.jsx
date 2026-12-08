@@ -1,14 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { requestService } from '../../services/requestService';
 import { formatDistanceToNow } from '../../utils/dateUtils';
-import { StatsCard, Badge, SkeletonCard, EmptyState } from '../../components/common';
+import { StatsCard, Badge, SkeletonCard, EmptyState, Card } from '../../components/common';
+import { Button } from '../../components/ui/Button';
 import { toast } from 'sonner';
 import {
-  PlusCircle, ClipboardList, Clock, CheckCircle2, Phone, Users, XCircle, RefreshCw,
+  PlusCircle, ClipboardList, CheckCircle2, Phone, Users, XCircle, RefreshCw,
 } from 'lucide-react';
+
+const STATUS_STEPS = ['open', 'matched', 'fulfilled'];
 
 const RequesterDashboard = () => {
   const { user } = useAuth();
@@ -86,6 +89,13 @@ const RequesterDashboard = () => {
   const matchedCount = requests.filter((r) => ['matched', 'in_progress'].includes(r.status)).length;
   const fulfilledCount = requests.filter((r) => r.status === 'fulfilled').length;
 
+  const getStepIndex = (status) => {
+    if (status === 'fulfilled') return 2;
+    if (status === 'matched' || status === 'in_progress') return 1;
+    if (status === 'open') return 0;
+    return -1;
+  };
+
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -98,40 +108,41 @@ const RequesterDashboard = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">{t.roles.requester} {t.nav.dashboard}</h1>
-          <p className="text-sm text-stone-500 mt-0.5">{t.common.phoneLocked}</p>
+          <h1 className="font-display text-2xl font-semibold text-[#111827]">
+            {t.roles.requester} {t.nav.dashboard}
+          </h1>
+          <p className="text-sm text-[#374151] mt-0.5">{t.common.phoneLocked}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={loadRequests}
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 border border-stone-300 bg-white rounded-lg text-xs font-semibold text-stone-700 hover:bg-stone-50"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> {t.actions.refresh}
-          </button>
-          <Link
-            to="/requester/create"
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-red-700 text-white rounded-lg text-sm font-semibold hover:bg-red-800"
-          >
-            <PlusCircle className="w-4 h-4" /> {t.nav.createRequest}
+          <Button variant="outline" size="sm" onClick={loadRequests}>
+            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.refresh}
+          </Button>
+          <Link to="/requester/create">
+            <Button size="sm">
+              <PlusCircle className="w-4 h-4" strokeWidth={1.75} /> {t.nav.createRequest}
+            </Button>
           </Link>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatsCard icon={Clock} label="Open Requests" value={openCount} />
-        <StatsCard icon={ClipboardList} label="Matched / Active" value={matchedCount} />
-        <StatsCard icon={CheckCircle2} label="Fulfilled" value={fulfilledCount} />
+        <StatsCard label={t.common.openRequests} value={openCount} />
+        <StatsCard label={t.common.matchedActive} value={matchedCount} />
+        <StatsCard label={t.common.fulfilled} value={fulfilledCount} />
       </div>
 
       {requests.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
-          title="No requests created yet"
-          description="Create an urgent blood request to notify compatible Tiruchirappalli donors immediately."
+          title={lang === 'ta' ? 'à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®Žà®¤à¯à®µà¯à®®à¯ à®‡à®²à¯à®²à¯ˆ' : 'No requests created yet'}
+          description={
+            lang === 'ta'
+              ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿ à®•à¯Šà®Ÿà¯ˆà®¯à®¾à®³à®°à¯à®•à®³à¯à®•à¯à®•à¯ à®‰à®Ÿà®©à®Ÿà®¿ à®…à®´à¯ˆà®ªà¯à®ªà¯ à®…à®©à¯à®ªà¯à®ª à®ªà¯à®¤à®¿à®¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®¯à¯ˆ à®‰à®°à¯à®µà®¾à®•à¯à®•à®µà¯à®®à¯'
+              : 'Create an urgent blood request to notify compatible Tiruchirappalli donors immediately.'
+          }
           action={
-            <Link to="/requester/create" className="px-4 py-2 bg-red-700 text-white rounded-lg text-sm font-semibold">
-              {t.nav.createRequest}
+            <Link to="/requester/create">
+              <Button>{t.nav.createRequest}</Button>
             </Link>
           }
         />
@@ -140,97 +151,132 @@ const RequesterDashboard = () => {
           {requests.map((req) => {
             const matches = matchesByReq[req.id];
             const contact = contactByReq[req.id];
+            const stepIdx = getStepIndex(req.status);
             return (
-              <article key={req.id} className="bg-white rounded-xl border border-stone-200 p-5 space-y-4">
+              <Card key={req.id} className="p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center font-bold text-lg text-red-800">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <span className="w-12 h-12 rounded-[10px] bg-[#FDF2F4] border border-[#F2C0CA] flex items-center justify-center font-mono-tabular font-semibold text-base text-[#860D23] flex-shrink-0">
                       {req.blood_group}
-                    </div>
-                    <div>
+                    </span>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="font-bold text-stone-900">
+                        <h2 className="font-medium text-base text-[#111827]">
                           {req.hospital_name || req.locality}
                         </h2>
                         <Badge variant={req.urgency}>{t.urgency[req.urgency]}</Badge>
                         <Badge variant={req.status}>{t.status[req.status]}</Badge>
                       </div>
-                      <p className="text-xs text-stone-500 mt-1">
-                        {req.units_needed} unit(s) · {req.locality} · {formatDistanceToNow(req.created_at, lang)}
+                      <p className="text-xs text-[#374151] mt-1 font-mono-tabular">
+                        {req.units_needed} {t.common.unitsLabel} Â· {req.locality} Â·{' '}
+                        {formatDistanceToNow(req.created_at, lang)}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => loadMatches(req.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-stone-300 rounded-lg text-xs font-semibold text-stone-700 hover:bg-stone-50"
-                    >
-                      <Users className="w-3.5 h-3.5" /> Ranked Donors
-                    </button>
+                    <Button variant="outline" size="sm" onClick={() => loadMatches(req.id)}>
+                      <Users className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.rankedDonors}
+                    </Button>
 
                     {['matched', 'in_progress', 'fulfilled'].includes(req.status) && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-[#0F766E] bg-[#F0FDFA] text-[#115E59]"
                         onClick={() => revealContact(req.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-emerald-300 bg-emerald-50 rounded-lg text-xs font-semibold text-emerald-900"
                       >
-                        <Phone className="w-3.5 h-3.5" /> {t.actions.revealContact}
-                      </button>
+                        <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.revealContact}
+                      </Button>
                     )}
 
                     {['matched', 'in_progress'].includes(req.status) && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="success"
+                        size="sm"
                         onClick={() => handleStatus(req.id, 'fulfilled')}
                         disabled={busyId === req.id}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-semibold hover:bg-emerald-800 disabled:opacity-50"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> {t.actions.confirmFulfilled}
-                      </button>
+                        <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.confirmFulfilled}
+                      </Button>
                     )}
 
                     {['open', 'matched'].includes(req.status) && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => handleStatus(req.id, 'cancelled')}
                         disabled={busyId === req.id}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-stone-300 text-stone-700 rounded-lg text-xs font-semibold hover:bg-stone-100 disabled:opacity-50"
                       >
-                        <XCircle className="w-3.5 h-3.5" /> {t.actions.cancelRequest}
-                      </button>
+                        <XCircle className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.cancelRequest}
+                      </Button>
                     )}
                   </div>
                 </div>
 
+                {/* Status progression strip: Open -> Matched -> Fulfilled */}
+                {stepIdx >= 0 && (
+                  <div className="grid grid-cols-3 gap-2 pt-1" aria-label="Request progress">
+                    {STATUS_STEPS.map((st, idx) => {
+                      const active = idx <= stepIdx;
+                      return (
+                        <div key={st} className="space-y-1">
+                          <div
+                            className={`h-1.5 rounded-full ${
+                              active ? 'bg-[#0F766E]' : 'bg-[#DFE5EE]'
+                            }`}
+                          />
+                          <p
+                            className={`text-[11px] font-medium ${
+                              active ? 'text-[#111827]' : 'text-[#4B5563]'
+                            }`}
+                          >
+                            {t.status[st]}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {contact && (
-                  <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm flex flex-wrap items-center justify-between gap-2">
+                  <div className="p-3 rounded-[8px] bg-[#F0FDFA] border border-[#99F6E4] text-sm flex flex-wrap items-center justify-between gap-2 text-[#115E59]">
                     <span>
-                      Matched Donor: <strong>{contact.donor_name}</strong> ({contact.donor_blood_group})
+                      {t.roles.donor}: <strong>{contact.donor_name}</strong> ({contact.donor_blood_group})
                     </span>
-                    <a href={`tel:${contact.donor_phone}`} className="font-bold text-red-700 underline inline-flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5" /> {contact.donor_phone}
+                    <a
+                      href={`tel:${contact.donor_phone}`}
+                      className="font-mono-tabular font-semibold text-[#A3122D] underline inline-flex items-center gap-1"
+                    >
+                      <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {contact.donor_phone}
                     </a>
                   </div>
                 )}
 
                 {matches && (
-                  <div className="pt-3 border-t border-stone-100 space-y-2">
-                    <p className="text-xs font-semibold text-stone-600">
-                      Ranked Compatible Donors ({matches.length})
+                  <div className="pt-3 border-t border-[#DDE3EC] space-y-2">
+                    <p className="text-xs font-medium text-[#374151]">
+                      {t.actions.rankedDonors} ({matches.length})
                     </p>
                     {matches.length === 0 ? (
-                      <p className="text-xs text-stone-500">No eligible donors found within {req.search_radius_km} km.</p>
+                      <p className="text-xs text-[#4B5563]">
+                        No eligible donors found within {req.search_radius_km} km.
+                      </p>
                     ) : (
                       <div className="grid sm:grid-cols-2 gap-2">
                         {matches.slice(0, 6).map((m, idx) => (
-                          <div key={m.donor_id} className="p-2.5 rounded-lg bg-stone-50 border border-stone-200 flex items-center justify-between text-xs">
-                            <div>
-                              <span className="font-semibold text-stone-900">
-                                #{idx + 1} {m.display_name} ({m.blood_group})
+                          <div
+                            key={m.donor_id}
+                            className="p-2.5 rounded-[8px] bg-[#F4F6F9] border border-[#DDE3EC] flex items-center justify-between text-xs"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-medium text-[#111827] block truncate">
+                                #{idx + 1} {m.display_name} Â·{' '}
+                                <span className="font-mono-tabular text-[#A3122D]">{m.blood_group}</span>
                               </span>
-                              <p className="text-stone-500">{m.locality} · {m.distance_km} km</p>
+                              <p className="text-[#374151] truncate">
+                                {m.locality} Â· <span className="font-mono-tabular">{m.distance_km} km</span>
+                              </p>
                             </div>
                             <Badge variant={m.response === 'accepted' ? 'fulfilled' : 'default'}>
                               {m.response}
@@ -241,7 +287,7 @@ const RequesterDashboard = () => {
                     )}
                   </div>
                 )}
-              </article>
+              </Card>
             );
           })}
         </div>

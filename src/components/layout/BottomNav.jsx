@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+﻿import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Home, HeartHandshake, User, PlusCircle, Shield } from 'lucide-react';
@@ -31,7 +31,7 @@ const BottomNav = () => {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-stone-200"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#DDE3EC]"
     >
       <div className="flex items-center justify-around h-16 px-2">
         {navItems.map((item) => {
@@ -41,12 +41,12 @@ const BottomNav = () => {
             <Link
               key={item.path}
               to={item.path}
-              className={`flex flex-col items-center justify-center gap-0.5 min-w-16 py-1.5 rounded-lg text-xs ${
-                isActive ? 'text-red-700 font-semibold' : 'text-stone-500'
+              className={`flex flex-col items-center justify-center gap-0.5 min-w-20 min-h-11 py-1.5 rounded-[8px] text-[11px] ${
+                isActive ? 'text-[#A3122D] font-semibold' : 'text-[#374151]'
               }`}
             >
-              <Icon className="w-5 h-5" />
-              <span>{item.label}</span>
+              <Icon className="w-4 h-4" strokeWidth={1.75} />
+              <span className="truncate max-w-24">{item.label}</span>
             </Link>
           );
         })}

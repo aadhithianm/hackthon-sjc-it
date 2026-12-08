@@ -1,14 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { coordinatorService } from '../../services/coordinatorService';
 import { requestService } from '../../services/requestService';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatDistanceToNow } from '../../utils/dateUtils';
-import { StatsCard, Badge, SkeletonCard } from '../../components/common';
+import { StatsCard, Badge, SkeletonCard, Card } from '../../components/common';
+import { Button } from '../../components/ui/Button';
 import { toast } from 'sonner';
-import {
-  Activity, AlertTriangle, Clock, CheckCircle2, RefreshCw, Trash2, Phone, PlusCircle,
-} from 'lucide-react';
+import { RefreshCw, Trash2, Phone, PlusCircle } from 'lucide-react';
 
 const CoordinatorDashboard = () => {
   const { lang, t } = useLanguage();
@@ -100,98 +99,98 @@ const CoordinatorDashboard = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">{t.nav.coordinator}</h1>
-          <p className="text-sm text-stone-500 mt-0.5">
-            Live triage for Tiruchirappalli open requests, unmatched urgency &amp; response times.
+          <h1 className="font-display text-2xl font-semibold text-[#111827]">{t.nav.coordinator}</h1>
+          <p className="text-sm text-[#374151] mt-0.5">
+            {lang === 'ta'
+              ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿à®°à®¾à®ªà¯à®ªà®³à¯à®³à®¿ à®¤à®¿à®±à®¨à¯à®¤ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯, à®…à®µà®šà®° à®®à¯à®©à¯à®©à¯à®°à®¿à®®à¯ˆ à®®à®±à¯à®±à¯à®®à¯ à®ªà®¤à®¿à®²à®³à®¿à®ªà¯à®ªà¯ à®¨à¯‡à®°à®®à¯'
+              : 'Tiruchirappalli open requests, unmatched urgency, and response times'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleSweepExpired}
             disabled={sweeping}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border border-amber-300 bg-amber-50 text-amber-900 rounded-lg text-xs font-semibold hover:bg-amber-100 disabled:opacity-50"
+            className="border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] hover:bg-[#FEF3C7]"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
             {t.actions.sweepExpired} ({metrics?.expired_pending_sweep || 0})
-          </button>
-          <button
-            type="button"
-            onClick={loadAll}
-            className="inline-flex items-center gap-1.5 px-3 py-2 border border-stone-300 bg-white rounded-lg text-xs font-semibold text-stone-700 hover:bg-stone-50"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> {t.actions.refresh}
-          </button>
-          <Link
-            to="/coordinator/create"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-700 text-white rounded-lg text-xs font-semibold hover:bg-red-800"
-          >
-            <PlusCircle className="w-3.5 h-3.5" /> {t.nav.createRequest}
+          </Button>
+          <Button variant="outline" size="sm" onClick={loadAll}>
+            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.refresh}
+          </Button>
+          <Link to="/coordinator/create">
+            <Button size="sm">
+              <PlusCircle className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.nav.createRequest}
+            </Button>
           </Link>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard icon={Activity} label="Open Requests" value={metrics?.open_requests ?? 0} />
+        <StatsCard label={t.common.openRequests} value={metrics?.open_requests ?? 0} />
         <StatsCard
-          icon={AlertTriangle}
-          label="Unmatched Critical / Urgent"
+          label={t.common.unmatchedUrgent}
           value={`${metrics?.unmatched_critical ?? 0} / ${metrics?.unmatched_urgent ?? 0}`}
         />
         <StatsCard
-          icon={Clock}
-          label="Avg Response Time"
+          label={t.common.avgResponse}
           value={`${metrics?.avg_response_minutes ?? 0} min`}
         />
         <StatsCard
-          icon={CheckCircle2}
-          label="Eligible Donors"
+          label={t.common.eligibleDonors}
           value={`${metrics?.eligible_donors ?? 0} / ${metrics?.total_donors ?? 0}`}
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter requests by status">
         {['', 'open', 'matched', 'in_progress', 'fulfilled', 'expired', 'cancelled'].map((st) => (
           <button
             key={st || 'all'}
             type="button"
+            role="tab"
+            aria-selected={statusFilter === st}
             onClick={() => setStatusFilter(st)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+            className={`h-8 px-3 rounded-[8px] text-xs font-medium border cursor-pointer ${
               statusFilter === st
-                ? 'bg-red-700 text-white border-red-700'
-                : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'
+                ? 'bg-[#A3122D] text-white border-[#A3122D]'
+                : 'bg-white text-[#374151] border-[#C2CBD9] hover:bg-[#EAEEF4]'
             }`}
           >
-            {st ? t.status[st] : 'All'}
+            {st ? t.status[st] : (lang === 'ta' ? 'à®…à®©à¯ˆà®¤à¯à®¤à¯à®®à¯' : 'All')}
           </button>
         ))}
       </div>
 
-      <div className="bg-white rounded-xl border border-stone-200 divide-y divide-stone-100">
+      <Card className="divide-y divide-[#DDE3EC]">
         {requests.length === 0 ? (
-          <div className="p-8 text-center text-sm text-stone-500">No requests match this filter.</div>
+          <div className="p-8 text-center text-sm text-[#4B5563]">
+            {lang === 'ta' ? 'à®‡à®¨à¯à®¤ à®µà®•à¯ˆà®¯à®¿à®²à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®‡à®²à¯à®²à¯ˆ' : 'No requests match this filter.'}
+          </div>
         ) : (
           requests.map((req) => (
             <div key={req.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center font-bold text-red-800">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="w-11 h-11 rounded-[8px] bg-[#FDF2F4] border border-[#F2C0CA] flex items-center justify-center font-mono-tabular font-semibold text-[#860D23] flex-shrink-0">
                   {req.blood_group}
-                </div>
-                <div>
+                </span>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-stone-900 text-sm">
+                    <span className="font-medium text-[#111827] text-sm">
                       {req.hospital_name || req.locality}
                     </span>
                     <Badge variant={req.urgency}>{t.urgency[req.urgency]}</Badge>
                     <Badge variant={req.status}>{t.status[req.status]}</Badge>
                   </div>
-                  <p className="text-xs text-stone-500 mt-1">
-                    {req.units_needed} unit(s) · {req.locality} · {formatDistanceToNow(req.created_at, lang)}
+                  <p className="text-xs text-[#374151] mt-1 font-mono-tabular">
+                    {req.units_needed} {t.common.unitsLabel} Â· {req.locality} Â·{' '}
+                    {formatDistanceToNow(req.created_at, lang)}
                   </p>
                   {contacts[req.id] && (
-                    <p className="text-xs text-emerald-800 mt-1 font-medium">
-                      Requester: {contacts[req.id].requester_name} ({contacts[req.id].requester_phone}) · Donor:{' '}
-                      {contacts[req.id].donor_name} ({contacts[req.id].donor_phone})
+                    <p className="text-xs text-[#115E59] mt-1.5 font-medium">
+                      {t.roles.requester}: {contacts[req.id].requester_name} ({contacts[req.id].requester_phone}) Â·{' '}
+                      {t.roles.donor}: {contacts[req.id].donor_name} ({contacts[req.id].donor_phone})
                     </p>
                   )}
                 </div>
@@ -199,37 +198,25 @@ const CoordinatorDashboard = () => {
 
               <div className="flex flex-wrap items-center gap-2">
                 {['matched', 'in_progress', 'fulfilled'].includes(req.status) && !contacts[req.id] && (
-                  <button
-                    type="button"
-                    onClick={() => handleContact(req.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-stone-300 rounded-lg text-xs font-semibold text-stone-700 hover:bg-stone-50"
-                  >
-                    <Phone className="w-3.5 h-3.5" /> Contacts
-                  </button>
+                  <Button variant="outline" size="sm" onClick={() => handleContact(req.id)}>
+                    <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.revealContact}
+                  </Button>
                 )}
                 {['matched', 'in_progress'].includes(req.status) && (
-                  <button
-                    type="button"
-                    onClick={() => handleStatus(req.id, 'fulfilled')}
-                    className="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-semibold hover:bg-emerald-800"
-                  >
+                  <Button variant="success" size="sm" onClick={() => handleStatus(req.id, 'fulfilled')}>
                     {t.actions.confirmFulfilled}
-                  </button>
+                  </Button>
                 )}
                 {['open', 'matched'].includes(req.status) && (
-                  <button
-                    type="button"
-                    onClick={() => handleStatus(req.id, 'cancelled')}
-                    className="px-3 py-1.5 border border-stone-300 text-stone-700 rounded-lg text-xs font-semibold hover:bg-stone-100"
-                  >
+                  <Button variant="outline" size="sm" onClick={() => handleStatus(req.id, 'cancelled')}>
                     {t.actions.cancelRequest}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           ))
         )}
-      </div>
+      </Card>
     </div>
   );
 };

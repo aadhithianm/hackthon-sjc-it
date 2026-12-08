@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -12,26 +12,28 @@ const Header = () => {
   const [showNotifications, setShowNotifications] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
-      <div className="flex items-center justify-between px-4 lg:px-6 h-16">
-        <div className="flex items-center gap-2.5">
-          <div className="lg:hidden w-8 h-8 rounded-lg bg-red-700 flex items-center justify-center">
-            <Droplets className="w-4 h-4 text-white" />
+    <header className="sticky top-0 z-30 bg-[#F4F6F9]/95 backdrop-blur-sm border-b border-[#DDE3EC]">
+      <div className="flex items-center justify-between px-4 lg:px-8 h-16">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="lg:hidden w-8 h-8 rounded-[8px] bg-[#A3122D] flex items-center justify-center flex-shrink-0">
+            <Droplets className="w-4 h-4 text-white" strokeWidth={1.75} />
           </div>
-          <div>
-            <span className="lg:hidden font-bold text-stone-900">{t.brand}</span>
-            <p className="hidden lg:block text-xs font-medium text-stone-500">{t.cityTag}</p>
+          <div className="min-w-0">
+            <span className="lg:hidden font-display font-semibold text-base text-[#111827] truncate block">
+              {t.brand}
+            </span>
+            <p className="hidden lg:block text-xs font-medium text-[#374151]">{t.cityTag}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={toggleLang}
-            aria-label="Toggle language"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+            aria-label="Switch language"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border border-[#C2CBD9] bg-white text-xs font-medium text-[#111827] hover:bg-[#EAEEF4] cursor-pointer"
           >
-            <Languages className="w-3.5 h-3.5" />
+            <Languages className="w-3.5 h-3.5 text-[#374151]" strokeWidth={1.75} />
             <span>{t.languageLabel}</span>
           </button>
 
@@ -41,26 +43,26 @@ const Header = () => {
               onClick={() => setShowNotifications((s) => !s)}
               aria-label={t.nav.notifications}
               aria-expanded={showNotifications}
-              className="p-2 rounded-lg hover:bg-stone-100 text-stone-600 relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-[8px] border border-[#DDE3EC] bg-white text-[#374151] hover:bg-[#EAEEF4] relative cursor-pointer"
             >
-              <Bell className="w-5 h-5" />
+              <Bell className="w-4 h-4" strokeWidth={1.75} />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 bg-red-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-[#A3122D] text-white text-[10px] font-medium font-mono-tabular rounded-full flex items-center justify-center">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-stone-200 overflow-hidden z-50">
-                <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200">
-                  <h3 className="font-semibold text-sm text-stone-900">{t.nav.notifications}</h3>
+              <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-[12px] shadow-[0_12px_32px_rgba(24,20,18,0.12)] border border-[#DDE3EC] overflow-hidden z-50">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-[#DDE3EC]">
+                  <h2 className="font-medium text-sm text-[#111827]">{t.nav.notifications}</h2>
                   <div className="flex items-center gap-2">
                     {unreadCount > 0 && (
                       <button
                         type="button"
                         onClick={markAllAsRead}
-                        className="text-xs font-medium text-red-700 hover:underline"
+                        className="text-xs font-medium text-[#A3122D] hover:underline"
                       >
                         {t.actions.markAllRead}
                       </button>
@@ -68,17 +70,17 @@ const Header = () => {
                     <button
                       type="button"
                       onClick={() => setShowNotifications(false)}
-                      aria-label="Close notifications"
-                      className="p-1 rounded hover:bg-stone-100"
+                      aria-label={t.actions.close}
+                      className="p-1 rounded-[6px] hover:bg-[#EAEEF4]"
                     >
-                      <X className="w-4 h-4 text-stone-500" />
+                      <X className="w-4 h-4 text-[#374151]" strokeWidth={1.75} />
                     </button>
                   </div>
                 </div>
 
-                <div className="max-h-80 overflow-y-auto divide-y divide-stone-100">
+                <div className="max-h-80 overflow-y-auto divide-y divide-[#DDE3EC]">
                   {notifications.length === 0 ? (
-                    <div className="p-6 text-center text-sm text-stone-500">
+                    <div className="p-6 text-center text-sm text-[#4B5563]">
                       {t.common.noNotifications}
                     </div>
                   ) : (
@@ -87,20 +89,20 @@ const Header = () => {
                         key={n.id}
                         type="button"
                         onClick={() => markAsRead(n.id)}
-                        className={`w-full text-left p-3.5 hover:bg-stone-50 transition-colors ${
-                          !n.is_read ? 'bg-red-50/60' : ''
+                        className={`w-full text-left p-3.5 hover:bg-[#F4F6F9] transition-colors ${
+                          !n.is_read ? 'bg-[#FDF2F4]' : ''
                         }`}
                       >
                         <div className="flex items-start gap-2.5">
                           <span
                             className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                              n.is_read ? 'bg-stone-300' : 'bg-red-700'
+                              n.is_read ? 'bg-[#C2CBD9]' : 'bg-[#A3122D]'
                             }`}
                           />
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-stone-900">{n.title}</p>
-                            <p className="text-xs text-stone-600 mt-0.5 line-clamp-2">{n.message}</p>
-                            <p className="text-[11px] text-stone-400 mt-1">
+                            <p className="text-sm font-medium text-[#111827]">{n.title}</p>
+                            <p className="text-xs text-[#374151] mt-0.5 line-clamp-2">{n.message}</p>
+                            <p className="text-[11px] font-mono-tabular text-[#4B5563] mt-1">
                               {formatDistanceToNow(n.created_at, lang)}
                             </p>
                           </div>
@@ -113,7 +115,10 @@ const Header = () => {
             )}
           </div>
 
-          <div className="lg:hidden w-8 h-8 rounded-full bg-red-700 flex items-center justify-center text-white text-xs font-bold">
+          <div
+            aria-hidden="true"
+            className="lg:hidden w-8 h-8 rounded-full bg-[#EAEEF4] border border-[#C2CBD9] flex items-center justify-center text-[#111827] text-xs font-medium"
+          >
             {user?.full_name?.charAt(0)?.toUpperCase() || 'B'}
           </div>
         </div>

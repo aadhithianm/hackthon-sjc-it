@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -7,9 +7,10 @@ import { profileService } from '../../services/profileService';
 import { donationService } from '../../services/donationService';
 import { getDonationEligibility } from '../../utils/trichyLocations';
 import { formatDate } from '../../utils/dateUtils';
-import { StatsCard, Badge, SkeletonCard, EmptyState } from '../../components/common';
+import { StatsCard, Badge, SkeletonCard, EmptyState, Card } from '../../components/common';
+import { Button } from '../../components/ui/Button';
 import { toast } from 'sonner';
-import { Droplets, Heart, ShieldCheck, ToggleLeft, ToggleRight, MapPin, ArrowRight } from 'lucide-react';
+import { Droplets, ToggleLeft, ToggleRight, MapPin, ArrowRight } from 'lucide-react';
 
 const DonorDashboard = () => {
   const { user, updateUser } = useAuth();
@@ -44,12 +45,12 @@ const DonorDashboard = () => {
   }, [userId]);
 
   const handleToggle = async () => {
-    if (!user?.id) return;
+    if (!userId) return;
     setToggling(true);
     try {
-      const updated = await profileService.toggleAvailability(user.id, user.is_available);
+      const updated = await profileService.toggleAvailability(userId, user.is_available);
       updateUser({ is_available: updated.is_available });
-      toast.success(updated.is_available ? 'Marked available' : 'Marked unavailable');
+      toast.success(updated.is_available ? t.common.availableToggleOn : t.common.availableToggleOff);
     } catch (err) {
       toast.error(err.message || 'Could not update availability');
     } finally {
@@ -71,116 +72,130 @@ const DonorDashboard = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">
-            {user?.full_name} · <span className="text-red-700">{user?.blood_group}</span>
+          <h1 className="font-display text-2xl font-semibold text-[#111827]">
+            {user?.full_name} Â· <span className="font-mono-tabular text-[#A3122D]">{user?.blood_group}</span>
           </h1>
-          <p className="text-sm text-stone-500 mt-0.5">{user?.locality}</p>
+          <p className="text-sm text-[#374151] mt-0.5">{user?.locality}</p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant={user?.is_available ? 'outline' : 'secondary'}
           onClick={handleToggle}
           disabled={toggling}
-          className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg border text-sm font-semibold ${
-            user?.is_available
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-              : 'bg-white border-stone-300 text-stone-700'
-          }`}
+          className={user?.is_available ? 'border-[#0F766E] bg-[#F0FDFA] text-[#115E59]' : ''}
         >
-          {user?.is_available ? <ToggleRight className="w-5 h-5" /> : <ToggleLeft className="w-5 h-5" />}
-          <span>{user?.is_available ? 'Available to Donate' : 'Unavailable'}</span>
-        </button>
+          {user?.is_available ? (
+            <ToggleRight className="w-5 h-5" strokeWidth={1.75} />
+          ) : (
+            <ToggleLeft className="w-5 h-5" strokeWidth={1.75} />
+          )}
+          <span>{user?.is_available ? t.common.availableToggleOn : t.common.availableToggleOff}</span>
+        </Button>
       </div>
 
-      <div
-        className={`p-4 rounded-xl border text-sm ${
+      <Card
+        className={`p-4 text-sm ${
           eligibility.eligible
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-            : 'bg-amber-50 border-amber-200 text-amber-900'
+            ? 'bg-[#F0FDFA] border-[#99F6E4] text-[#115E59]'
+            : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
         }`}
       >
-        <p className="font-semibold">
+        <p className="font-medium">
           {eligibility.eligible ? t.common.eligibleNow : t.common.cooldownActive}
         </p>
-        <p className="text-xs mt-0.5">
+        <p className="text-xs mt-1">
           {eligibility.eligible
-            ? 'You satisfy the 90-day recovery gap and can accept compatible requests.'
-            : `${eligibility.daysRemaining} day(s) remaining — eligible again on ${formatDate(eligibility.nextEligibleDate, lang)}.`}
+            ? (lang === 'ta'
+              ? '90 à®¨à®¾à®Ÿà¯à®•à®³à¯ à®‡à®Ÿà¯ˆà®µà¯†à®³à®¿ à®®à¯à®Ÿà®¿à®¨à¯à®¤à¯à®³à¯à®³à®¤à¯ â€” à®¨à¯€à®™à¯à®•à®³à¯ à®ªà¯Šà®°à¯à®¨à¯à®¤à¯à®®à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ˆ à®à®±à¯à®•à®²à®¾à®®à¯'
+              : '90-day recovery gap satisfied; you can accept compatible requests immediately.')
+            : `${eligibility.daysRemaining}d Â· ${formatDate(eligibility.nextEligibleDate, lang)}`}
         </p>
-      </div>
+      </Card>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatsCard icon={Heart} label="Completed Donations" value={user?.total_donations || 0} />
-        <StatsCard icon={Droplets} label="Matching Requests" value={feed.length} />
+        <StatsCard label={t.common.donationsCount} value={user?.total_donations || 0} />
+        <StatsCard label={t.common.matchingRequests} value={feed.length} />
         <StatsCard
-          icon={ShieldCheck}
-          label="Recovery Status"
-          value={eligibility.eligible ? 'Ready' : `${eligibility.daysRemaining}d`}
+          label={t.common.recoveryStatus}
+          value={eligibility.eligible ? t.common.ready : `${eligibility.daysRemaining}d`}
         />
       </div>
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-stone-900">{t.nav.requests}</h2>
-          <Link to="/donor/requests" className="inline-flex items-center gap-1 text-sm font-semibold text-red-700 hover:underline">
-            Open full feed <ArrowRight className="w-4 h-4" />
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold text-[#111827]">{t.nav.requests}</h2>
+          <Link
+            to="/donor/requests"
+            className="inline-flex items-center gap-1 text-sm font-medium text-[#A3122D] hover:underline"
+          >
+            {t.actions.openFullFeed} <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
           </Link>
         </div>
 
         {feed.length === 0 ? (
           <EmptyState
             icon={Droplets}
-            title="No compatible open requests right now"
-            description="When a nearby Tiruchirappalli hospital or requester needs your blood type, it appears here."
+            title={lang === 'ta' ? 'à®¤à®±à¯à®ªà¯‹à®¤à¯ à®ªà¯Šà®°à¯à®¨à¯à®¤à¯à®®à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®‡à®²à¯à®²à¯ˆ' : 'No compatible open requests right now'}
+            description={
+              lang === 'ta'
+                ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿à®°à®¾à®ªà¯à®ªà®³à¯à®³à®¿à®¯à®¿à®²à¯ à®‰à®™à¯à®•à®³à¯ à®‡à®°à®¤à¯à®¤ à®µà®•à¯ˆ à®¤à¯‡à®µà¯ˆà®ªà¯à®ªà®Ÿà¯à®®à¯à®ªà¯‹à®¤à¯ à®‡à®™à¯à®•à¯‡ à®•à®¾à®£à¯à®ªà®¿à®•à¯à®•à®ªà¯à®ªà®Ÿà¯à®®à¯'
+                : 'When a nearby Tiruchirappalli hospital or requester needs your blood type, it appears here.'
+            }
           />
         ) : (
-          <div className="space-y-3">
+          <Card className="divide-y divide-[#DDE3EC]">
             {feed.slice(0, 4).map((req) => (
-              <div key={req.id} className="bg-white rounded-xl border border-stone-200 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center font-bold text-red-800">
+              <div
+                key={req.id}
+                className="p-4 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-11 h-11 rounded-[8px] bg-[#FDF2F4] border border-[#F2C0CA] flex items-center justify-center font-mono-tabular font-semibold text-[#860D23] flex-shrink-0">
                     {req.blood_group}
-                  </div>
-                  <div>
+                  </span>
+                  <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-stone-900">
+                      <span className="font-medium text-sm text-[#111827] truncate">
                         {req.hospital_name || req.locality}
                       </span>
                       <Badge variant={req.urgency}>{t.urgency[req.urgency]}</Badge>
                       <Badge variant={req.status}>{t.status[req.status]}</Badge>
                     </div>
-                    <p className="text-xs text-stone-500 mt-1 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5" />
-                      {req.locality} · {req.distance_km} km · {req.units_needed} unit(s)
+                    <p className="text-xs text-[#374151] mt-1 flex items-center gap-1.5 flex-wrap font-mono-tabular">
+                      <MapPin className="w-3.5 h-3.5 text-[#4B5563]" strokeWidth={1.75} />
+                      <span>{req.locality}</span>
+                      <span>Â· {req.distance_km} km</span>
+                      <span>Â· {req.units_needed} {t.common.unitsLabel}</span>
                     </p>
                   </div>
                 </div>
-                <Link
-                  to="/donor/requests"
-                  className="px-4 py-2 bg-red-700 text-white rounded-lg text-xs font-semibold hover:bg-red-800"
-                >
-                  {req.is_assigned_to_me ? 'Manage Match' : t.actions.iCanDonate}
+                <Link to="/donor/requests">
+                  <Button size="sm">
+                    {req.is_assigned_to_me ? t.actions.manageMatch : t.actions.iCanDonate}
+                  </Button>
                 </Link>
               </div>
             ))}
-          </div>
+          </Card>
         )}
       </section>
 
       {history.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-stone-900">Donation History</h2>
-          <div className="bg-white rounded-xl border border-stone-200 divide-y divide-stone-100">
+          <h2 className="font-display text-lg font-semibold text-[#111827]">
+            {lang === 'ta' ? 'à®¤à®¾à®© à®µà®°à®²à®¾à®±à¯' : 'Donation history'}
+          </h2>
+          <Card className="divide-y divide-[#DDE3EC]">
             {history.map((d) => (
               <div key={d.id} className="p-4 flex items-center justify-between text-sm">
-                <div>
-                  <span className="font-bold text-red-700 mr-2">{d.blood_group}</span>
-                  <span className="text-stone-600">{formatDate(d.created_at, lang)}</span>
+                <div className="flex items-center gap-3">
+                  <span className="font-mono-tabular font-semibold text-[#860D23]">{d.blood_group}</span>
+                  <span className="text-[#374151]">{formatDate(d.created_at, lang)}</span>
                 </div>
                 <Badge variant={d.status === 'completed' ? 'fulfilled' : 'matched'}>{d.status}</Badge>
               </div>
             ))}
-          </div>
+          </Card>
         </section>
       )}
     </div>

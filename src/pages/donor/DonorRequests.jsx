@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { requestService } from '../../services/requestService';
 import { getDonationEligibility } from '../../utils/trichyLocations';
 import { getTimeRemaining } from '../../utils/dateUtils';
-import { Badge, EmptyState, SkeletonCard } from '../../components/common';
+import { Badge, EmptyState, SkeletonCard, Card } from '../../components/common';
+import { Button } from '../../components/ui/Button';
 import { toast } from 'sonner';
 import { Droplets, MapPin, Clock, CheckCircle2, Phone, Loader2, Navigation, RefreshCw } from 'lucide-react';
 
@@ -51,7 +52,7 @@ const DonorRequests = () => {
     setBusyId(requestId);
     try {
       await requestService.acceptRequest(requestId);
-      toast.success('Matched! Requester contact unlocked.');
+      toast.success(lang === 'ta' ? 'à®ªà¯Šà®°à¯à®¤à¯à®¤à®®à¯ à®‰à®±à¯à®¤à®¿à®¯à®¾à®©à®¤à¯' : 'Matched â€” requester contact unlocked');
       await loadFeed();
       const contact = await requestService.getMatchedContact(requestId);
       setContacts((prev) => ({ ...prev, [requestId]: contact }));
@@ -66,7 +67,7 @@ const DonorRequests = () => {
     setBusyId(requestId);
     try {
       await requestService.transitionStatus(requestId, 'in_progress');
-      toast.success('Updated status to In Progress');
+      toast.success(lang === 'ta' ? 'à®¨à®¿à®²à¯ˆ à®®à®¾à®±à¯à®±à®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯' : 'Marked en route');
       await loadFeed();
     } catch (err) {
       toast.error(err.message || 'Status update failed');
@@ -94,33 +95,43 @@ const DonorRequests = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">{t.nav.requests}</h1>
-          <p className="text-sm text-stone-500 mt-0.5">
-            Ranked by urgency, blood compatibility, and Tiruchirappalli distance.
+          <h1 className="font-display text-2xl font-semibold text-[#111827]">{t.nav.requests}</h1>
+          <p className="text-sm text-[#374151] mt-0.5">
+            {lang === 'ta'
+              ? 'à®…à®µà®šà®°à®®à¯, à®‡à®°à®¤à¯à®¤ à®ªà¯Šà®°à¯à®¤à¯à®¤à®®à¯ à®®à®±à¯à®±à¯à®®à¯ à®¤à¯‚à®°à®¤à¯à®¤à®¿à®©à¯ à®…à®Ÿà®¿à®ªà¯à®ªà®Ÿà¯ˆà®¯à®¿à®²à¯ à®µà®°à®¿à®šà¯ˆà®ªà¯à®ªà®Ÿà¯à®¤à¯à®¤à®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯'
+              : 'Ranked by urgency, blood compatibility, and distance across Tiruchirappalli'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => { loadFeed(); refreshProfile(); }}
-          className="inline-flex items-center gap-1.5 px-3 py-2 border border-stone-300 bg-white rounded-lg text-xs font-semibold text-stone-700 hover:bg-stone-50"
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            loadFeed();
+            refreshProfile();
+          }}
         >
-          <RefreshCw className="w-3.5 h-3.5" /> {t.actions.refresh}
-        </button>
+          <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
+          {t.actions.refresh}
+        </Button>
       </div>
 
       {!eligibility.eligible && (
-        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
-          <strong>{t.common.cooldownActive}:</strong> You can donate again in {eligibility.daysRemaining} day(s).
-        </div>
+        <Card className="p-4 bg-[#FFFBEB] border-[#FDE68A] text-sm text-[#92400E]">
+          <strong>{t.common.cooldownActive}:</strong> {eligibility.daysRemaining} day(s) remaining before next donation.
+        </Card>
       )}
 
       {requests.length === 0 ? (
         <EmptyState
           icon={Droplets}
-          title="No matching requests"
-          description="No open compatible blood requests are currently within range."
+          title={lang === 'ta' ? 'à®ªà¯Šà®°à¯à®¨à¯à®¤à¯à®®à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®‡à®²à¯à®²à¯ˆ' : 'No matching requests'}
+          description={
+            lang === 'ta'
+              ? 'à®¤à®±à¯à®ªà¯‹à®¤à¯ à®‰à®™à¯à®•à®³à¯ à®‡à®°à®¤à¯à®¤ à®µà®•à¯ˆà®•à¯à®•à¯ à®ªà¯Šà®°à¯à®¨à¯à®¤à¯à®®à¯ à®¤à®¿à®±à®¨à¯à®¤ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®‡à®²à¯à®²à¯ˆ'
+              : 'No open compatible blood requests are currently within range.'
+          }
         />
       ) : (
         <div className="space-y-4">
@@ -128,15 +139,15 @@ const DonorRequests = () => {
             const timeLeft = getTimeRemaining(req.expires_at, lang);
             const contact = contacts[req.id];
             return (
-              <article key={req.id} className="bg-white rounded-xl border border-stone-200 p-5 space-y-4">
+              <Card key={req.id} className="p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center font-bold text-lg text-red-800 flex-shrink-0">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <span className="w-12 h-12 rounded-[10px] bg-[#FDF2F4] border border-[#F2C0CA] flex items-center justify-center font-mono-tabular font-semibold text-base text-[#860D23] flex-shrink-0">
                       {req.blood_group}
-                    </div>
-                    <div>
+                    </span>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-base font-bold text-stone-900">
+                        <h2 className="text-base font-medium text-[#111827]">
                           {req.hospital_name || req.locality}
                         </h2>
                         <Badge variant={req.urgency}>{t.urgency[req.urgency]}</Badge>
@@ -145,58 +156,69 @@ const DonorRequests = () => {
                           {req.compatibility_rank === 1 ? t.common.exactMatch : t.common.compatibleMatch}
                         </Badge>
                       </div>
-                      <p className="text-xs text-stone-600 mt-1.5 flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" /> {req.locality}
+                      <p className="text-xs text-[#374151] mt-1.5 flex items-center gap-2 flex-wrap font-mono-tabular">
+                        <span className="inline-flex items-center gap-1 font-sans">
+                          <MapPin className="w-3.5 h-3.5 text-[#4B5563]" strokeWidth={1.75} />
+                          {req.locality}
                         </span>
-                        <span>· {req.distance_km} km</span>
-                        <span>· {req.units_needed} unit(s)</span>
-                        <span>· Requester: {req.requester_first_name}</span>
+                        <span>Â· {req.distance_km} km</span>
+                        <span>Â· {req.units_needed} {t.common.unitsLabel}</span>
+                        <span className="font-sans">Â· {req.requester_first_name}</span>
                       </p>
-                      {req.notes && <p className="text-xs text-stone-500 mt-2">{req.notes}</p>}
+                      {req.notes && <p className="text-xs text-[#374151] mt-2">{req.notes}</p>}
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-end gap-2">
+                  <div className="flex flex-col sm:items-end gap-2">
                     {req.status === 'open' && (
-                      <span className={`inline-flex items-center gap-1 text-xs font-semibold ${timeLeft.expired ? 'text-red-700' : 'text-amber-700'}`}>
-                        <Clock className="w-3.5 h-3.5" /> {timeLeft.text}
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-mono-tabular font-medium ${
+                          timeLeft.expired ? 'text-[#A3122D]' : 'text-[#92400E]'
+                        }`}
+                      >
+                        <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        {timeLeft.text}
                       </span>
                     )}
 
                     {req.status === 'open' && !timeLeft.expired && (
-                      <button
-                        type="button"
+                      <Button
                         onClick={() => handleAccept(req.id)}
                         disabled={busyId === req.id || !eligibility.eligible || !user?.is_available}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-red-700 text-white rounded-lg text-sm font-semibold hover:bg-red-800 disabled:opacity-50"
                       >
-                        {busyId === req.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                        {busyId === req.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+                        )}
                         {t.actions.iCanDonate}
-                      </button>
+                      </Button>
                     )}
 
                     {req.is_assigned_to_me && req.status === 'matched' && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
                         onClick={() => handleInProgress(req.id)}
                         disabled={busyId === req.id}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-700 text-white rounded-lg text-sm font-semibold hover:bg-indigo-800 disabled:opacity-50"
                       >
-                        <Navigation className="w-4 h-4" /> {t.actions.startTransit}
-                      </button>
+                        <Navigation className="w-4 h-4" strokeWidth={1.75} />
+                        {t.actions.startTransit}
+                      </Button>
                     )}
                   </div>
                 </div>
 
                 {req.is_assigned_to_me && (
-                  <div className="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
+                  <div className="pt-3 border-t border-[#DDE3EC] flex flex-wrap items-center justify-between gap-3">
                     {contact ? (
-                      <div className="text-sm text-stone-800 flex items-center gap-2">
-                        <Phone className="w-4 h-4 text-emerald-700" />
+                      <div className="text-sm text-[#111827] flex items-center gap-2">
+                        <Phone className="w-4 h-4 text-[#0F766E]" strokeWidth={1.75} />
                         <span>
-                          <strong>{contact.requester_name}</strong>:{' '}
-                          <a href={`tel:${contact.requester_phone}`} className="font-bold text-red-700 underline">
+                          <strong>{contact.requester_name}</strong> Â·{' '}
+                          <a
+                            href={`tel:${contact.requester_phone}`}
+                            className="font-mono-tabular font-semibold text-[#A3122D] underline"
+                          >
                             {contact.requester_phone}
                           </a>
                         </span>
@@ -205,14 +227,14 @@ const DonorRequests = () => {
                       <button
                         type="button"
                         onClick={() => handleRevealContact(req.id)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A3122D] hover:underline cursor-pointer"
                       >
-                        <Phone className="w-3.5 h-3.5" /> {t.actions.revealContact}
+                        <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.revealContact}
                       </button>
                     )}
                   </div>
                 )}
-              </article>
+              </Card>
             );
           })}
         </div>

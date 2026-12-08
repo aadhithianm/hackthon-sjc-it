@@ -1,11 +1,12 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { profileService } from '../services/profileService';
 import { TRICHY_LOCALITIES, getDonationEligibility } from '../utils/trichyLocations';
 import { BLOOD_GROUP_OPTIONS } from '../utils/validations';
 import { formatDate } from '../utils/dateUtils';
-import { Badge } from '../components/common';
+import { Badge, Card } from '../components/common';
+import { Button } from '../components/ui/Button';
 import { toast } from 'sonner';
 import { Loader2, Save } from 'lucide-react';
 
@@ -36,7 +37,7 @@ const Profile = () => {
         ...(user.role === 'donor' ? { blood_group: bloodGroup } : {}),
       });
       await refreshProfile();
-      toast.success('Profile updated');
+      toast.success(lang === 'ta' ? 'à®šà¯à®¯à®µà®¿à®µà®°à®®à¯ à®ªà¯à®¤à¯à®ªà¯à®ªà®¿à®•à¯à®•à®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯' : 'Profile updated');
     } catch (err) {
       toast.error(err.message || 'Could not update profile');
     } finally {
@@ -47,102 +48,114 @@ const Profile = () => {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-stone-900">{t.nav.profile}</h1>
-        <p className="text-sm text-stone-500 mt-1">{user?.email}</p>
+        <h1 className="font-display text-2xl font-semibold text-[#111827]">{t.nav.profile}</h1>
+        <p className="text-sm text-[#374151] mt-1">{user?.email}</p>
       </div>
 
-      <div className="bg-white rounded-xl border border-stone-200 p-6 flex flex-wrap items-center justify-between gap-4">
+      <Card className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-stone-900">{user?.full_name}</h2>
-          <div className="flex items-center gap-2 mt-1">
+          <h2 className="text-lg font-medium text-[#111827]">{user?.full_name}</h2>
+          <div className="flex items-center gap-2 mt-1.5">
             <Badge variant="default">{t.roles[user?.role] || user?.role}</Badge>
-            {user?.blood_group && <Badge variant="critical">{user.blood_group}</Badge>}
+            {user?.blood_group && (
+              <Badge variant="critical" className="font-mono-tabular">
+                {user.blood_group}
+              </Badge>
+            )}
           </div>
         </div>
 
         {user?.role === 'donor' && (
-          <div className="text-sm text-right">
-            <p className="font-semibold text-stone-900">{user?.total_donations || 0} donations</p>
-            <p className={`text-xs ${eligibility.eligible ? 'text-emerald-700' : 'text-amber-700'}`}>
+          <div className="text-sm sm:text-right">
+            <p className="font-medium text-[#111827] tabular-nums">
+              {user?.total_donations || 0} {t.common.donationsCount}
+            </p>
+            <p className={`text-xs mt-0.5 ${eligibility.eligible ? 'text-[#0F766E]' : 'text-[#92400E]'}`}>
               {eligibility.eligible
                 ? t.common.eligibleNow
-                : `${t.common.cooldownActive} (${eligibility.daysRemaining}d left · ${formatDate(eligibility.nextEligibleDate, lang)})`}
+                : `${t.common.cooldownActive} (${eligibility.daysRemaining}d Â· ${formatDate(eligibility.nextEligibleDate, lang)})`}
             </p>
           </div>
         )}
-      </div>
+      </Card>
 
-      <form onSubmit={handleSave} className="bg-white rounded-xl border border-stone-200 p-6 space-y-4">
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="prof-name" className="block text-sm font-medium text-stone-700 mb-1">Full Name</label>
-            <input
-              id="prof-name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              minLength={2}
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-red-700"
-            />
-          </div>
-          <div>
-            <label htmlFor="prof-phone" className="block text-sm font-medium text-stone-700 mb-1">Phone (10 digits)</label>
-            <input
-              id="prof-phone"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              required
-              pattern="\d{10}"
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-red-700"
-            />
-          </div>
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="prof-locality" className="block text-sm font-medium text-stone-700 mb-1">Tiruchirappalli Area</label>
-            <select
-              id="prof-locality"
-              value={locality}
-              onChange={(e) => setLocality(e.target.value)}
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-red-700"
-            >
-              {TRICHY_LOCALITIES.map((loc) => (
-                <option key={loc.id} value={loc.name}>
-                  {lang === 'ta' ? loc.nameTa : loc.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {user?.role === 'donor' && (
+      <Card className="p-5 sm:p-6">
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="prof-blood" className="block text-sm font-medium text-stone-700 mb-1">Blood Group</label>
+              <label htmlFor="prof-name" className="block text-sm font-medium text-[#111827] mb-1.5">
+                {lang === 'ta' ? 'à®®à¯à®´à¯ à®ªà¯†à®¯à®°à¯' : 'Full name'}
+              </label>
+              <input
+                id="prof-name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                minLength={2}
+                className="w-full h-10 px-3 border border-[#C2CBD9] bg-white rounded-[8px] text-sm text-[#111827]"
+              />
+            </div>
+            <div>
+              <label htmlFor="prof-phone" className="block text-sm font-medium text-[#111827] mb-1.5">
+                {lang === 'ta' ? 'à®¤à¯Šà®²à¯ˆà®ªà¯‡à®šà®¿ (10 à®‡à®²à®•à¯à®•à®®à¯)' : 'Phone (10 digits)'}
+              </label>
+              <input
+                id="prof-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+                pattern="\d{10}"
+                className="w-full h-10 px-3 border border-[#C2CBD9] bg-white rounded-[8px] text-sm font-mono-tabular text-[#111827]"
+              />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="prof-locality" className="block text-sm font-medium text-[#111827] mb-1.5">
+                {lang === 'ta' ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿ à®ªà®•à¯à®¤à®¿' : 'Tiruchirappalli area'}
+              </label>
               <select
-                id="prof-blood"
-                value={bloodGroup}
-                onChange={(e) => setBloodGroup(e.target.value)}
-                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-red-700"
+                id="prof-locality"
+                value={locality}
+                onChange={(e) => setLocality(e.target.value)}
+                className="w-full h-10 px-3 border border-[#C2CBD9] bg-white rounded-[8px] text-sm text-[#111827]"
               >
-                {BLOOD_GROUP_OPTIONS.map((bg) => (
-                  <option key={bg} value={bg}>{bg}</option>
+                {TRICHY_LOCALITIES.map((loc) => (
+                  <option key={loc.id} value={loc.name}>
+                    {lang === 'ta' ? loc.nameTa : loc.name}
+                  </option>
                 ))}
               </select>
             </div>
-          )}
-        </div>
 
-        <div className="pt-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-700 text-white rounded-lg text-sm font-semibold hover:bg-red-800 disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {t.actions.saveChanges}
-          </button>
-        </div>
-      </form>
+            {user?.role === 'donor' && (
+              <div>
+                <label htmlFor="prof-blood" className="block text-sm font-medium text-[#111827] mb-1.5">
+                  {lang === 'ta' ? 'à®‡à®°à®¤à¯à®¤ à®µà®•à¯ˆ' : 'Blood group'}
+                </label>
+                <select
+                  id="prof-blood"
+                  value={bloodGroup}
+                  onChange={(e) => setBloodGroup(e.target.value)}
+                  className="w-full h-10 px-3 border border-[#C2CBD9] bg-white rounded-[8px] text-sm font-mono-tabular text-[#111827]"
+                >
+                  {BLOOD_GROUP_OPTIONS.map((bg) => (
+                    <option key={bg} value={bg}>{bg}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div className="pt-2">
+            <Button type="submit" disabled={saving}>
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" strokeWidth={1.75} />}
+              {t.actions.saveChanges}
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 };
