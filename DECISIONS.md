@@ -1,0 +1,9 @@
+# Architecture & Implementation Decisions
+
+1. **Single Root Vite App (deleted `backend/` and `frontend/` wrapper)**: Moved the Vite app to repository root so `src/lib/supabase.js`, `.env.example`, `package.json`, and GitHub Actions workflows stay simple with zero monorepo overhead.
+2. **GitHub Pages Routing & `base`**: Used `HashRouter` in `src/App.jsx` and `base: process.env.VITE_BASE_PATH || '/hackathon-blood-donor/'` in `vite.config.js` so deep links and page refreshes never 404 on GitHub Pages, while allowing `deploy.yml` to inject `/${{ github.event.repository.name }}/` dynamically.
+3. **Role Consolidation (`requester` / `donor` / `coordinator`)**: Consolidated legacy `hospital` and `admin` roles into `coordinator`, and clamped self-signup in `handle_new_user` to `requester` / `donor` so no client can self-escalate to `coordinator`.
+4. **Post-Match Contact Isolation**: Kept `profiles` readable only by `auth.uid()` or `coordinator`, and exposed phone numbers exclusively via `get_matched_contact(request_id)` `SECURITY DEFINER` RPC after `status IN ('matched', 'in_progress', 'fulfilled')`.
+5. **Fulfillment Confirmation Authority**: Allowed `requester` or `coordinator` (not `donor` alone) to transition a matched/in-progress request to `fulfilled` so donors cannot unilaterally increment `total_donations` or bypass verification.
+6. **Manual Expiry Sweep Instead of `pg_cron`**: Filtered `expires_at > now()` in queries/RPCs and provided `expire_stale_requests()` for the Coordinator dashboard instead of requiring `pg_cron` (which varies by Supabase plan).
+7. **Kept `clsx` + `tailwind-merge` + `framer-motion`**: Removed `axios`, `socket.io-client`, `@tanstack/react-table`, `leaflet`, and `react-leaflet`; retained `clsx` and `tailwind-merge` (`cn()`) for Phase 4 component styling.

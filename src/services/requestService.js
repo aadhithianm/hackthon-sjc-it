@@ -1,0 +1,95 @@
+import { requireSupabase } from '../lib/supabase';
+
+export const requestService = {
+  async createRequestAndMatch({
+    bloodGroup,
+    unitsNeeded,
+    urgency,
+    compatibilityMode,
+    lat,
+    lng,
+    locality,
+    hospitalName = '',
+    address = '',
+    searchRadiusKm = 15,
+    notes = '',
+  }) {
+    const client = requireSupabase();
+    const { data, error } = await client.rpc('create_blood_request_and_match', {
+      p_blood_group: bloodGroup,
+      p_units_needed: Number(unitsNeeded),
+      p_urgency: urgency,
+      p_compatibility_mode: compatibilityMode,
+      p_lat: Number(lat),
+      p_lng: Number(lng),
+      p_locality: locality,
+      p_hospital_name: hospitalName,
+      p_address: address,
+      p_search_radius_km: Number(searchRadiusKm),
+      p_notes: notes,
+    });
+
+    if (error) throw error;
+    return data;
+  },
+
+  async acceptRequest(requestId) {
+    const client = requireSupabase();
+    const { data, error } = await client.rpc('accept_blood_request', {
+      p_request_id: requestId,
+    });
+
+    if (error) throw error;
+    return data;
+  },
+
+  async transitionStatus(requestId, newStatus) {
+    const client = requireSupabase();
+    const { data, error } = await client.rpc('transition_request_status', {
+      p_request_id: requestId,
+      p_new_status: newStatus,
+    });
+
+    if (error) throw error;
+    return data;
+  },
+
+  async getMyRequests(userId) {
+    const client = requireSupabase();
+    const { data, error } = await client
+      .from('blood_requests')
+      .select(
+        'id, requester_id, blood_group, units_needed, urgency, compatibility_mode, status, lat, lng, address, locality, hospital_name, search_radius_km, notes, accepted_donor_id, matched_at, fulfilled_at, expires_at, created_at'
+      )
+      .eq('requester_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  async getDonorFeed() {
+    const client = requireSupabase();
+    const { data, error } = await client.rpc('get_donor_feed');
+    if (error) throw error;
+    return data || [];
+  },
+
+  async getRequestMatches(requestId) {
+    const client = requireSupabase();
+    const { data, error } = await client.rpc('get_request_matches', {
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return data || [];
+  },
+
+  async getMatchedContact(requestId) {
+    const client = requireSupabase();
+    const { data, error } = await client.rpc('get_matched_contact', {
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    return data;
+  },
+};
