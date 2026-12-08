@@ -9,6 +9,14 @@ export const translations = {
     getStarted: 'Request blood',
     joinAsDonor: 'Join as donor',
     languageLabel: 'தமிழ்',
+    theme: {
+      label: 'Appearance',
+      light: 'Light',
+      dark: 'Dark',
+      system: 'System',
+      switchToDark: 'Switch to dark mode',
+      switchToLight: 'Switch to light mode',
+    },
     nav: {
       dashboard: 'Overview',
       requests: 'Action feed',
@@ -72,6 +80,10 @@ export const translations = {
       eligibleDonors: 'Eligible Trichy donors',
       unitsLabel: 'unit(s)',
       kmAway: 'km away',
+      searchPlaceholder: 'Filter by hospital, locality, or blood group',
+      all: 'All',
+      assignedToMe: 'Assigned to me',
+      pausedWarning: 'Availability is paused — enable "Available to donate" on Overview to commit.',
     },
     landing: {
       headline: 'Turn an urgent blood request in Trichy into a confirmed donor in minutes',
@@ -97,6 +109,14 @@ export const translations = {
     getStarted: 'இரத்தம் கோர',
     joinAsDonor: 'கொடையாளராக சேர',
     languageLabel: 'EN',
+    theme: {
+      label: 'தோற்றம்',
+      light: 'பகல்',
+      dark: 'இரவு',
+      system: 'கணினி',
+      switchToDark: 'இரவு தோற்றத்திற்கு மாறு',
+      switchToLight: 'பகல் தோற்றத்திற்கு மாறு',
+    },
     nav: {
       dashboard: 'முகப்பு',
       requests: 'அவசர அழைப்புகள்',
@@ -160,6 +180,10 @@ export const translations = {
       eligibleDonors: 'தகுதியான திருச்சி கொடையாளர்கள்',
       unitsLabel: 'அலகு(கள்)',
       kmAway: 'கி.மீ தொலைவு',
+      searchPlaceholder: 'மருத்துவமனை, பகுதி அல்லது இரத்த வகையால் தேடு',
+      all: 'அனைத்தும்',
+      assignedToMe: 'எனக்கு ஒதுக்கப்பட்டவை',
+      pausedWarning: 'தான நிலை நிறுத்தப்பட்டுள்ளது — ஏற்க முகப்பில் தயார் நிலையை இயக்கவும்.',
     },
     landing: {
       headline: 'திருச்சியில் அவசர இரத்தத் தேவையை நிமிடங்களில் உறுதிசெய்யுங்கள்',

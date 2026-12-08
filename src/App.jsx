@@ -3,6 +3,7 @@ import { Toaster } from 'sonner';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
 
@@ -18,64 +19,74 @@ import RequesterDashboard from './pages/requester/RequesterDashboard';
 import CreateRequest from './pages/requester/CreateRequest';
 import CoordinatorDashboard from './pages/coordinator/CoordinatorDashboard';
 
+function AppRoutes() {
+  const { resolvedTheme } = useTheme();
+
+  return (
+    <Router>
+      <AuthProvider>
+        <NotificationProvider>
+          <Toaster position="top-right" richColors theme={resolvedTheme} />
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+
+            {/* Donor routes */}
+            <Route
+              element={
+                <ProtectedRoute allowedRoles={['donor']}>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/donor" element={<DonorDashboard />} />
+              <Route path="/donor/requests" element={<DonorRequests />} />
+              <Route path="/donor/profile" element={<Profile />} />
+            </Route>
+
+            {/* Requester routes */}
+            <Route
+              element={
+                <ProtectedRoute allowedRoles={['requester']}>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/requester" element={<RequesterDashboard />} />
+              <Route path="/requester/create" element={<CreateRequest />} />
+              <Route path="/requester/profile" element={<Profile />} />
+            </Route>
+
+            {/* Coordinator routes */}
+            <Route
+              element={
+                <ProtectedRoute allowedRoles={['coordinator']}>
+                  <DashboardLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/coordinator" element={<CoordinatorDashboard />} />
+              <Route path="/coordinator/create" element={<CreateRequest />} />
+              <Route path="/coordinator/profile" element={<Profile />} />
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </NotificationProvider>
+      </AuthProvider>
+    </Router>
+  );
+}
+
 function App() {
   return (
-    <LanguageProvider>
-      <Router>
-        <AuthProvider>
-          <NotificationProvider>
-            <Toaster position="top-right" richColors />
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-
-              {/* Donor routes */}
-              <Route
-                element={
-                  <ProtectedRoute allowedRoles={['donor']}>
-                    <DashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route path="/donor" element={<DonorDashboard />} />
-                <Route path="/donor/requests" element={<DonorRequests />} />
-                <Route path="/donor/profile" element={<Profile />} />
-              </Route>
-
-              {/* Requester routes */}
-              <Route
-                element={
-                  <ProtectedRoute allowedRoles={['requester']}>
-                    <DashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route path="/requester" element={<RequesterDashboard />} />
-                <Route path="/requester/create" element={<CreateRequest />} />
-                <Route path="/requester/profile" element={<Profile />} />
-              </Route>
-
-              {/* Coordinator routes */}
-              <Route
-                element={
-                  <ProtectedRoute allowedRoles={['coordinator']}>
-                    <DashboardLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route path="/coordinator" element={<CoordinatorDashboard />} />
-                <Route path="/coordinator/create" element={<CreateRequest />} />
-                <Route path="/coordinator/profile" element={<Profile />} />
-              </Route>
-
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </NotificationProvider>
-        </AuthProvider>
-      </Router>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AppRoutes />
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }
 
