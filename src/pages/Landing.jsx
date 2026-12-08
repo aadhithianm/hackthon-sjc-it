@@ -1,210 +1,208 @@
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { requestService } from '../services/requestService';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { formatDistanceToNow } from '../utils/dateUtils';
+import { ROLE_HOME } from '../utils/roleHome';
+import Header from '../components/layout/Header';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { Card } from '../components/ui/Card';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
-import { Droplets, ArrowRight, Languages, MapPin, ShieldCheck, Clock } from 'lucide-react';
-
-const SAMPLE_DISPATCH = [
-  {
-    blood: 'O+',
-    hospital: 'Kauvery Hospital Tennur',
-    hospitalTa: 'காவேரி மருத்துவமனை தென்னூர்',
-    locality: 'Tennur',
-    localityTa: 'தென்னூர்',
-    urgency: 'critical',
-    status: 'open',
-    units: 2,
-    distanceKm: '5.1',
-  },
-  {
-    blood: 'A+',
-    hospital: 'Apollo Speciality Hospital',
-    hospitalTa: 'அப்பல்லோ சிறப்பு மருத்துவமனை',
-    locality: 'Thillai Nagar',
-    localityTa: 'தில்லை நகர்',
-    urgency: 'urgent',
-    status: 'open',
-    units: 1,
-    distanceKm: '2.4',
-  },
-  {
-    blood: 'B+',
-    hospital: 'MGMGH Blood Bank',
-    hospitalTa: 'மகாத்மா காந்தி அரசு மருத்துவமனை',
-    locality: 'Puthur',
-    localityTa: 'புத்தூர்',
-    urgency: 'urgent',
-    status: 'matched',
-    units: 1,
-    distanceKm: '1.2',
-  },
-];
+import { Segmented } from '../components/ui/Segmented';
+import { SkeletonRows } from '../components/ui/Skeleton';
 
 const Landing = () => {
-  const { lang, toggleLang, t } = useLanguage();
+  const { user, isAuthenticated } = useAuth();
+  const { lang, setLang, t } = useLanguage();
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadBoard = useCallback(async () => {
+    try {
+      const data = await requestService.getPublicWardBoard(6);
+      setRows(data);
+    } catch {
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    requestService
+      .getPublicWardBoard(6)
+      .then((data) => {
+        if (active) setRows(data);
+      })
+      .catch(() => {
+        if (active) setRows([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    const unsubscribe = requestService.subscribeToPublicWardBoard(() => {
+      if (active) loadBoard();
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [loadBoard]);
+
+  const requestTarget = isAuthenticated
+    ? user?.role === 'coordinator'
+      ? '/coordinator/create'
+      : user?.role === 'requester'
+        ? '/request'
+        : '/donor/requests'
+    : '/request';
+
+  const donorTarget = isAuthenticated ? ROLE_HOME[user?.role] || '/donor' : '/login';
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] dark:bg-[#0C1016] text-[#111827] dark:text-[#F3F4F6] flex flex-col">
-      <header className="border-b border-[#DDE3EC] dark:border-[#252F3F] bg-[#F4F6F9]/95 dark:bg-[#0C1016]/95 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-          <Link to="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-[8px] bg-[#A3122D] dark:bg-[#BE123C] flex items-center justify-center flex-shrink-0">
-              <Droplets className="w-4 h-4 text-white" strokeWidth={1.75} />
-            </div>
-            <span className="font-display font-semibold text-lg text-[#111827] dark:text-[#F3F4F6] truncate">
-              {t.brand}
-            </span>
-          </Link>
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+      <a href="#main-content" className="skip-link">
+        {t.skipToMain}
+      </a>
+      <Header />
 
-          <nav aria-label="Header actions" className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
-            <ThemeToggle compact />
-            <button
-              type="button"
-              onClick={toggleLang}
-              aria-label="Switch language"
-              className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-[8px] border border-[#C2CBD9] bg-white text-xs font-medium text-[#111827] hover:bg-[#EAEEF4] dark:border-[#364459] dark:bg-[#131922] dark:text-[#F3F4F6] dark:hover:bg-[#1A222E] transition-colors cursor-pointer"
-            >
-              <Languages className="w-3.5 h-3.5 text-[#374151] dark:text-[#CBD5E1]" strokeWidth={1.75} />
-              <span>{t.languageLabel}</span>
-            </button>
-            <Link
-              to="/login"
-              className="px-2.5 py-2 text-xs sm:text-sm font-medium text-[#374151] hover:text-[#111827] dark:text-[#CBD5E1] dark:hover:text-[#F3F4F6] whitespace-nowrap"
-            >
-              {t.signIn}
-            </Link>
-            <Link to="/register" className="hidden sm:inline-flex">
-              <Button size="sm" className="h-9 px-3.5">
-                {t.signUp}
-              </Button>
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <main className="flex-1">
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-6 min-w-0 space-y-5 sm:space-y-6">
-            <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-[-0.025em] text-[#111827] dark:text-[#F3F4F6] leading-[1.12]">
+      <main id="main-content" className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6">
+        {/* Hero: 12-col Ward Board split */}
+        <section className="py-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Left 7 cols */}
+          <div className="lg:col-span-7 min-w-0 space-y-6">
+            <h1 className="font-display font-bold text-[44px] sm:text-[56px] lg:text-[72px] leading-[1.05] tracking-[-0.02em] text-[var(--ink)] max-w-2xl">
               {t.landing.headline}
             </h1>
-            <p className="text-base sm:text-lg text-[#374151] dark:text-[#CBD5E1] max-w-xl leading-relaxed">
-              {t.tagline}
+            <p className="text-base sm:text-xl text-[var(--ink-2)] max-w-xl leading-relaxed">
+              {t.landing.subhead}
             </p>
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
-              <Link to="/login" className="w-full sm:w-auto">
-                <Button size="lg" className="gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-6 pt-1">
+              <Link to={requestTarget}>
+                <Button variant="signal" size="lg">
                   {t.landing.primaryCta}
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </Button>
               </Link>
-              <Link to="/register" className="w-full sm:w-auto">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  {t.landing.secondaryCta}
-                </Button>
+              <Link
+                to={donorTarget}
+                className="text-base font-semibold text-[var(--ink)] underline underline-offset-4 decoration-[var(--ink)] hover:text-[var(--signal)] hover:decoration-[var(--signal)] transition-colors duration-150"
+              >
+                {t.landing.secondaryCta} →
               </Link>
             </div>
-            <p className="text-xs text-[#4B5563] dark:text-[#94A3B8] flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-[#A3122D] dark:text-[#FB7185] flex-shrink-0" strokeWidth={1.75} />
-              <span>{t.landing.boardSub}</span>
-            </p>
           </div>
 
-          <div className="lg:col-span-6 min-w-0">
-            <Card className="overflow-hidden shadow-[0_12px_32px_rgba(17,24,39,0.06)] dark:shadow-none">
-              <div className="px-4 sm:px-5 py-4 border-b border-[#DDE3EC] dark:border-[#252F3F] bg-[#EAEEF4] dark:bg-[#1A222E] flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="font-display text-sm font-semibold text-[#111827] dark:text-[#F3F4F6] truncate">
-                    {t.landing.boardTitle}
-                  </h2>
-                  <p className="text-xs text-[#374151] dark:text-[#CBD5E1] truncate">{t.cityTag}</p>
-                </div>
-                <span className="font-mono-tabular text-xs text-[#860D23] dark:text-[#FDA4AF] bg-[#FDF2F4] dark:bg-[#2B121B] border border-[#F2C0CA] dark:border-[#6E1D34] px-2 py-0.5 rounded-[6px] flex-shrink-0">
-                  {lang === 'ta' ? '90 நாள் சோதனை' : '90d gap check'}
+          {/* Right 5 cols: Live Ward Board */}
+          <div className="lg:col-span-5 min-w-0">
+            <div className="border-t-2 border-b-2 border-[var(--rule-structural)] bg-[var(--surface)]">
+              <div className="px-3.5 py-2.5 border-b border-[var(--rule)] bg-[var(--bg)] flex items-baseline justify-between gap-2">
+                <h2 className="text-sm font-bold text-[var(--ink)]">{t.landing.boardTitle}</h2>
+                <span className="font-mono-tabular text-xs text-[var(--ink-3)]">
+                  {rows.length}/6
                 </span>
               </div>
 
-              <div className="divide-y divide-[#DDE3EC] dark:divide-[#252F3F]">
-                {SAMPLE_DISPATCH.map((row) => (
-                  <div
-                    key={row.hospital}
-                    className="px-4 sm:px-5 py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <span className="w-10 h-10 rounded-[8px] bg-[#FDF2F4] dark:bg-[#2B121B] border border-[#F2C0CA] dark:border-[#6E1D34] flex items-center justify-center font-mono-tabular text-sm font-semibold text-[#860D23] dark:text-[#FDA4AF] flex-shrink-0">
-                        {row.blood}
+              {loading ? (
+                <SkeletonRows count={4} />
+              ) : rows.length === 0 ? (
+                <div className="px-4 py-8 text-sm text-[var(--ink-2)]">
+                  {isSupabaseConfigured ? t.landing.boardEmpty : t.landing.boardOffline}
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--rule)]">
+                  {rows.map((row, idx) => (
+                    <div
+                      key={row.id}
+                      style={{ animationDelay: `${idx * 30}ms` }}
+                      className="wb-row-stagger grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-3 hover:bg-[var(--bg)] transition-colors duration-150"
+                    >
+                      <span className="font-mono-tabular font-semibold text-[28px] leading-none text-[var(--ink)]">
+                        {row.blood_group}
                       </span>
+
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#111827] dark:text-[#F3F4F6] truncate">
-                          {lang === 'ta' ? row.hospitalTa : row.hospital}
+                        <p className="text-sm font-semibold text-[var(--ink)] truncate">
+                          {row.hospital_name || row.locality}
                         </p>
-                        <p className="text-xs text-[#4B5563] dark:text-[#94A3B8] font-mono-tabular truncate">
-                          {lang === 'ta' ? row.localityTa : row.locality} · {row.units} {t.common.unitsLabel} · {row.distanceKm} km
+                        <p className="text-xs text-[var(--ink-2)] truncate">
+                          {row.locality} ·{' '}
+                          <span className="font-mono-tabular">
+                            {row.units_needed}{' '}
+                            {row.units_needed === 1 ? t.common.unitSingular : t.common.unitsLabel} ·{' '}
+                            {formatDistanceToNow(row.created_at, lang)}
+                          </span>
                         </p>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <Badge variant={row.urgency}>{t.urgency[row.urgency]}</Badge>
-                      <Badge variant={row.status}>{t.status[row.status]}</Badge>
-                    </div>
-                  </div>
-                ))}
-              </div>
 
-              <div className="px-4 sm:px-5 py-4 bg-[#F4F6F9] dark:bg-[#0F141C] border-t border-[#DDE3EC] dark:border-[#252F3F] grid sm:grid-cols-2 gap-3 text-xs text-[#374151] dark:text-[#CBD5E1]">
-                <div className="flex items-start gap-2">
-                  <Clock className="w-4 h-4 text-[#A3122D] dark:text-[#FB7185] flex-shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>{t.landing.step2Desc}</span>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <Badge variant={row.status}>{t.status[row.status] || row.status}</Badge>
+                        {row.urgency === 'critical' && (
+                          <span className="font-mono-tabular text-[11px] font-semibold text-[var(--signal)]">
+                            {t.urgency.critical}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-[#0F766E] dark:text-[#5EEAD4] flex-shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>{t.landing.step3Desc}</span>
-                </div>
-              </div>
-            </Card>
+              )}
+            </div>
+            <p className="text-xs text-[var(--ink-3)] mt-2">{t.landing.boardSub}</p>
           </div>
         </section>
 
-        <section className="border-t border-[#DDE3EC] dark:border-[#252F3F] bg-white dark:bg-[#131922] py-10 px-4 sm:px-6">
-          <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-6 text-sm">
-            <div>
-              <h2 className="font-display font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1">
-                {t.landing.step1Title}
-              </h2>
-              <p className="text-[#374151] dark:text-[#CBD5E1] text-sm leading-relaxed">
-                {t.landing.step1Desc}
-              </p>
+        {/* 3-step ruled horizontal strip */}
+        <section
+          aria-label="Dispatch workflow"
+          className="border-t-2 border-b border-[var(--rule-structural)] bg-[var(--surface)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--rule)] mb-12"
+        >
+          {[
+            { num: t.landing.step1Num, title: t.landing.step1Title, desc: t.landing.step1Desc },
+            { num: t.landing.step2Num, title: t.landing.step2Title, desc: t.landing.step2Desc },
+            { num: t.landing.step3Num, title: t.landing.step3Title, desc: t.landing.step3Desc },
+          ].map((step) => (
+            <div key={step.num} className="p-5 sm:p-6 space-y-2">
+              <div className="flex items-baseline gap-3">
+                <span className="font-mono-tabular text-sm font-semibold text-[var(--ink-3)]">
+                  {step.num}
+                </span>
+                <h2 className="text-xl font-bold text-[var(--ink)]">{step.title}</h2>
+              </div>
+              <p className="text-sm text-[var(--ink-2)] leading-relaxed">{step.desc}</p>
             </div>
-            <div>
-              <h2 className="font-display font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1">
-                {t.landing.step2Title}
-              </h2>
-              <p className="text-[#374151] dark:text-[#CBD5E1] text-sm leading-relaxed">
-                {t.landing.step2Desc}
-              </p>
-            </div>
-            <div>
-              <h2 className="font-display font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1">
-                {t.landing.step3Title}
-              </h2>
-              <p className="text-[#374151] dark:text-[#CBD5E1] text-sm leading-relaxed">
-                {t.landing.step3Desc}
-              </p>
-            </div>
-          </div>
+          ))}
         </section>
       </main>
 
-      <footer className="border-t border-[#DDE3EC] dark:border-[#252F3F] bg-[#F4F6F9] dark:bg-[#0C1016] py-5 px-4 sm:px-6 text-xs text-[#4B5563] dark:text-[#94A3B8]">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between gap-2">
-          <span>
-            {t.brand} · {lang === 'ta' ? 'கோட்வெர்ஸ் 26 — திருச்சிராப்பள்ளி' : "CODEVERSE '26 — Tiruchirappalli"}
-          </span>
-          <span>
-            {t.roles.requester} · {t.roles.donor} · {t.roles.coordinator}
-          </span>
+      <footer className="border-t-2 border-[var(--rule-structural)] bg-[var(--surface)] py-5 px-4 sm:px-6">
+        <div className="max-w-[1200px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[var(--ink-2)]">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="font-semibold text-[var(--ink)]">{t.brand}</span>
+            <span>{t.cityTag}</span>
+            <Link to="/login" className="underline underline-offset-4 hover:text-[var(--ink)]">
+              {t.signIn}
+            </Link>
+            <Link to="/register" className="underline underline-offset-4 hover:text-[var(--ink)]">
+              {t.signUp}
+            </Link>
+            <Link to="/request" className="underline underline-offset-4 hover:text-[var(--ink)]">
+              {t.landing.primaryCta}
+            </Link>
+          </div>
+
+          <Segmented
+            ariaLabel="Language footer toggle"
+            value={lang}
+            onChange={setLang}
+            options={[
+              { value: 'en', label: 'EN' },
+              { value: 'ta', label: 'தமிழ்' },
+            ]}
+          />
         </div>
       </footer>
     </div>
