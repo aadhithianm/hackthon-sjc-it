@@ -1,0 +1,45 @@
+:root {
+  /* Ward Board palette — Light (Cool Bone, Ward Ink, Single Signal) */
+  --bg: #F1F2EE;
+  --surface: #FFFFFF;
+  --ink: #0E1210;
+  --ink-2: #3B423E;
+  --ink-3: #555D58;
+
+  --rule-structural: #0E1210;
+  --rule: #D5D8D2;
+
+  --signal: #C62E14;
+  --signal-hover: #A8230C;
+  --signal-fg: #FFFFFF;
+
+  --ok: #1C6B45;
+  --wait: #8A5A00;
+  --info: #1F4E9C;
+
+  --radius: 2px;
+
+  --font-sans: 'Anek Latin', 'Anek Tamil', system-ui, -apple-system, sans-serif;
+  --font-display: 'Anek Latin', 'Anek Tamil', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+:root.dark {
+  /* Ward Board palette — Dark (Night Ward Ledger) */
+  --bg: #111412;
+  --surface: #181C1A;
+  --ink: #F1F2EE;
+  --ink-2: #C7CCC6;
+  --ink-3: #9CA39C;
+
+  --rule-structural: #F1F2EE;
+  --rule: #2E3430;
+
+  --signal: #C62E14;
+  --signal-hover: #DC3B20;
+  --signal-fg: #FFFFFF;
+
+  --ok: #4ADE80;
+  --wait: #FBBF24;
+  --info: #7DAEFF;
+}

@@ -1,97 +1,59 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  /* Clinical porcelain & arterial crimson palette (Light) */
-  --bg-canvas: #f4f6f9;
-  --bg-surface: #ffffff;
-  --bg-subtle: #eaeef4;
-  --bg-inset: #dfe5ee;
-
-  --ink-primary: #111827;
-  --ink-secondary: #374151;
-  --ink-muted: #4b5563;
-  --ink-placeholder: #525b68;
-
-  --border-hairline: #dde3ec;
-  --border-strong: #c2cbd9;
-
-  --accent: #a3122d;
-  --accent-hover: #860d23;
-  --accent-ink: #a3122d;
-  --accent-soft: #fdf2f4;
-  --accent-border: #f2c0ca;
-
-  --status-success: #0f766e;
-  --status-success-ink: #115e59;
-  --status-success-soft: #f0fdfa;
-  --status-warning: #92400e;
-  --status-warning-soft: #fffbeb;
-  --status-info: #1e40af;
-  --status-info-soft: #eff6ff;
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-
-  --font-display: 'Bricolage Grotesque', 'Noto Sans Tamil', system-ui, sans-serif;
-  --font-sans: 'IBM Plex Sans', 'Noto Sans Tamil', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
-}
-
-:root.dark {
-  /* Clinical night shift palette (Dark) */
-  --bg-canvas: #0c1016;
-  --bg-surface: #131922;
-  --bg-subtle: #1a222e;
-  --bg-inset: #222b3a;
-
-  --ink-primary: #f3f4f6;
-  --ink-secondary: #cbd5e1;
-  --ink-muted: #94a3b8;
-  --ink-placeholder: #8b9bb0;
-
-  --border-hairline: #252f3f;
-  --border-strong: #364459;
-
-  --accent: #be123c;
-  --accent-hover: #e11d48;
-  --accent-ink: #fda4af;
-  --accent-soft: #2b121b;
-  --accent-border: #6e1d34;
-
-  --status-success: #14b8a6;
-  --status-success-ink: #5eead4;
-  --status-success-soft: #0e2926;
-  --status-warning: #fbbf24;
-  --status-warning-soft: #291f0c;
-  --status-info: #93c5fd;
-  --status-info-soft: #14223b;
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-structural: var(--rule-structural);
+  --color-signal: var(--signal);
+  --color-ok: var(--ok);
+  --color-wait: var(--wait);
+  --color-info: var(--info);
+  --font-sans: 'Anek Latin', 'Anek Tamil', system-ui, -apple-system, sans-serif;
+  --font-display: 'Anek Latin', 'Anek Tamil', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   * {
-    border-color: var(--border-hairline);
+    border-color: var(--rule);
   }
 
   html {
-    background-color: var(--bg-canvas);
-    color: var(--ink-primary);
+    background-color: var(--bg);
+    color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
   body {
-    background-color: var(--bg-canvas);
-    color: var(--ink-primary);
+    background-color: var(--bg);
+    color: var(--ink);
     font-family: var(--font-sans);
     line-height: 1.55;
-    caret-color: var(--accent-ink);
+    caret-color: var(--signal);
   }
 
-  h1, h2, h3, .font-display {
+  html[lang="ta"] body {
+    line-height: 1.7;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
     font-family: var(--font-display);
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
   }
 
   .font-mono-tabular {
@@ -101,55 +63,72 @@
 
   input::placeholder,
   textarea::placeholder {
-    color: var(--ink-placeholder);
+    color: var(--ink-3);
     opacity: 1;
   }
 
   ::selection {
-    background-color: var(--accent-border);
-    color: var(--ink-primary);
+    background-color: var(--ink);
+    color: var(--surface);
   }
 
-  a, button, input, select, textarea {
+  a,
+  button,
+  input,
+  select,
+  textarea {
     outline-offset: 2px;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-ink);
+    outline: 2px solid var(--signal);
     outline-offset: 2px;
   }
 }
 
-@layer components {
-  .bb-input,
-  .bb-select {
-    width: 100%;
-    height: 2.5rem;
-    padding-inline: 0.75rem;
-    border: 1px solid var(--border-strong);
-    background-color: var(--bg-surface);
-    color: var(--ink-primary);
-    border-radius: 8px;
-    font-size: 0.875rem;
-    transition: border-color 150ms ease, background-color 150ms ease;
-  }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 
-  .bb-input:focus,
-  .bb-select:focus,
-  .bb-textarea:focus {
-    border-color: var(--accent-ink);
-  }
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background-color: var(--ink);
+  color: var(--surface);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 2px;
+}
 
-  .bb-textarea {
-    width: 100%;
-    padding: 0.75rem;
-    border: 1px solid var(--border-strong);
-    background-color: var(--bg-surface);
-    color: var(--ink-primary);
-    border-radius: 8px;
-    font-size: 0.875rem;
-    resize: none;
-    transition: border-color 150ms ease, background-color 150ms ease;
+.skip-link:focus {
+  left: 1rem;
+  top: 0.75rem;
+}
+
+@keyframes wb-row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wb-row-stagger {
+  animation: wb-row-enter 140ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-row-stagger {
+    animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -159,22 +138,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-subtle);
+  background: var(--bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 9999px;
+  background: var(--rule);
+  border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ink-muted);
-}
-
-h1, h2 {
-  text-wrap: balance;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+  background: var(--ink-3);
 }

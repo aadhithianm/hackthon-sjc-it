@@ -1,21 +1,26 @@
 import { Outlet } from 'react-router-dom';
-import Sidebar from './Sidebar';
+import { useLanguage } from '../../context/LanguageContext';
 import Header from './Header';
 import BottomNav from './BottomNav';
-import UrgentNotificationModal from '../notifications/UrgentNotificationModal';
+import UrgentNotificationBanner from '../notifications/UrgentNotificationBanner';
 
 const DashboardLayout = () => {
+  const { t } = useLanguage();
+
   return (
-    <div className="flex min-h-screen bg-[#F4F6F9] text-[#111827] dark:bg-[#0C1016] dark:text-[#F3F4F6]">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-h-screen min-w-0">
-        <Header />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10 max-w-6xl w-full mx-auto">
-          <Outlet />
-        </main>
-        <BottomNav />
-      </div>
-      <UrgentNotificationModal />
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+      <a href="#main-content" className="skip-link">
+        {t.skipToMain}
+      </a>
+      <Header />
+      <UrgentNotificationBanner />
+      <main
+        id="main-content"
+        className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-20 md:pb-10"
+      >
+        <Outlet />
+      </main>
+      <BottomNav />
     </div>
   );
 };

@@ -2,30 +2,20 @@ import { cva } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+  'inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--rule)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--ink)] whitespace-nowrap',
   {
     variants: {
       variant: {
-        critical:
-          'bg-[#A3122D] text-white border-[#A3122D] dark:bg-[#9F1239] dark:text-white dark:border-[#BE123C]',
-        urgent:
-          'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D] dark:bg-[#291F0C] dark:text-[#FCD34D] dark:border-[#78350F]',
-        normal:
-          'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4] dark:bg-[#0E2926] dark:text-[#5EEAD4] dark:border-[#115E59]',
-        open:
-          'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-[#291F0C] dark:text-[#FDE68A] dark:border-[#78350F]',
-        matched:
-          'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] dark:bg-[#14223B] dark:text-[#93C5FD] dark:border-[#1E3A8A]',
-        in_progress:
-          'bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE] dark:bg-[#1E1B4B] dark:text-[#C7D2FE] dark:border-[#3730A3]',
-        fulfilled:
-          'bg-[#F0FDFA] text-[#115E59] border-[#99F6E4] dark:bg-[#0E2926] dark:text-[#5EEAD4] dark:border-[#115E59]',
-        expired:
-          'bg-[#EAEEF4] text-[#374151] border-[#DDE3EC] dark:bg-[#1A222E] dark:text-[#CBD5E1] dark:border-[#364459]',
-        cancelled:
-          'bg-[#EAEEF4] text-[#374151] border-[#DDE3EC] dark:bg-[#1A222E] dark:text-[#CBD5E1] dark:border-[#364459]',
-        default:
-          'bg-[#F4F6F9] text-[#374151] border-[#DDE3EC] dark:bg-[#1A222E] dark:text-[#CBD5E1] dark:border-[#364459]',
+        critical: 'border-[var(--signal)] text-[var(--ink)] font-semibold',
+        urgent: 'border-[var(--wait)] text-[var(--ink)]',
+        normal: 'border-[var(--rule)] text-[var(--ink-2)]',
+        open: 'border-[var(--rule)] text-[var(--ink)]',
+        matched: 'border-[var(--info)] text-[var(--ink)]',
+        in_progress: 'border-[var(--info)] text-[var(--ink)]',
+        fulfilled: 'border-[var(--ok)] text-[var(--ink)]',
+        expired: 'border-[var(--rule)] text-[var(--ink-3)]',
+        cancelled: 'border-[var(--rule)] text-[var(--ink-3)]',
+        default: 'border-[var(--rule)] text-[var(--ink-2)]',
       },
     },
     defaultVariants: {
@@ -34,10 +24,29 @@ const badgeVariants = cva(
   }
 );
 
-export function Badge({ className, variant, children, ...props }) {
+const MARKER_CLASSES = {
+  critical: 'bg-[var(--signal)]',
+  urgent: 'bg-[var(--wait)]',
+  normal: 'bg-[var(--ok)]',
+  open: 'bg-[var(--wait)]',
+  matched: 'bg-[var(--info)]',
+  in_progress: 'bg-[var(--info)]',
+  fulfilled: 'bg-[var(--ok)]',
+  expired: 'bg-[var(--ink-3)]',
+  cancelled: 'bg-[var(--ink-3)]',
+  default: 'bg-[var(--ink-2)]',
+};
+
+export function Badge({ className, variant = 'default', children, ...props }) {
+  const markerColor = MARKER_CLASSES[variant] || MARKER_CLASSES.default;
+
   return (
     <span className={cn(badgeVariants({ variant }), className)} {...props}>
-      {children}
+      <span
+        aria-hidden="true"
+        className={cn('inline-block w-2 h-2 shrink-0 rounded-[1px]', markerColor)}
+      />
+      <span>{children}</span>
     </span>
   );
 }

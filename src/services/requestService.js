@@ -93,6 +93,58 @@ export const requestService = {
     return data;
   },
 
+  async getPublicWardBoard(limit = 6) {
+    if (!isSupabaseConfigured || !supabase) return [];
+    const { data, error } = await supabase.rpc('get_public_ward_board', {
+      p_limit: limit,
+    });
+    if (!error && Array.isArray(data)) return data;
+
+    // Fallback for authenticated sessions if public RPC is not deployed yet
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      const { data: rows, error: qErr } = await supabase
+        .from('blood_requests')
+        .select('id, blood_group, units_needed, urgency, status, locality, hospital_name, created_at')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (!qErr && Array.isArray(rows)) return rows;
+    }
+    return [];
+  },
+
+  subscribeToPublicWardBoard(onChange) {
+    if (!isSupabaseConfigured || !supabase) return () => {};
+    const channel = supabase
+      .channel('public_ward_board')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'blood_requests',
+        },
+        () => onChange()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  },
+
+  async getEligibleDonorPreview({ bloodGroup, compatibilityMode = 'priority', lat, lng }) {
+    if (!isSupabaseConfigured || !supabase) return null;
+    const { data, error } = await supabase.rpc('get_eligible_donor_preview', {
+      p_blood_group: bloodGroup,
+      p_compatibility_mode: compatibilityMode,
+      p_lat: Number(lat),
+      p_lng: Number(lng),
+    });
+    if (error) return null;
+    return data;
+  },
+
   subscribeToRequesterUpdates(userId, onChange) {
     if (!isSupabaseConfigured || !supabase || !userId) return () => {};
     const channel = supabase

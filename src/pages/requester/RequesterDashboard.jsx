@@ -4,12 +4,14 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { requestService } from '../../services/requestService';
 import { formatDistanceToNow } from '../../utils/dateUtils';
-import { StatsCard, Badge, SkeletonCard, EmptyState, Card } from '../../components/common';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Stat } from '../../components/ui/Stat';
+import { Row } from '../../components/ui/Row';
+import { Empty } from '../../components/ui/Empty';
+import { SkeletonRows } from '../../components/ui/Skeleton';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { toast } from 'sonner';
-import {
-  PlusCircle, ClipboardList, CheckCircle2, Phone, Users, XCircle, RefreshCw, ArrowRight,
-} from 'lucide-react';
 
 const STATUS_STEPS = ['open', 'matched', 'fulfilled'];
 
@@ -23,6 +25,7 @@ const RequesterDashboard = () => {
   const [expandedMatches, setExpandedMatches] = useState({});
   const [contactByReq, setContactByReq] = useState({});
   const [busyId, setBusyId] = useState(null);
+  const [confirmCancelId, setConfirmCancelId] = useState(null);
 
   const hydrateContactsAndMatches = useCallback(async (rows) => {
     const matchedRows = rows.filter((r) =>
@@ -131,6 +134,7 @@ const RequesterDashboard = () => {
     try {
       await requestService.transitionStatus(reqId, nextStatus);
       toast.success(`Request marked ${nextStatus}`);
+      setConfirmCancelId(null);
       await loadRequests();
     } catch (err) {
       toast.error(err.message || 'Could not update request');
@@ -151,226 +155,202 @@ const RequesterDashboard = () => {
   };
 
   if (loading) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {[1, 2, 3].map((i) => (
-          <SkeletonCard key={i} />
-        ))}
-      </div>
-    );
+    return <SkeletonRows count={4} />;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-[var(--rule-structural)] pb-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-[#111827] dark:text-[#F3F4F6]">
+          <h1 className="font-display font-bold text-[28px] sm:text-[36px] leading-tight tracking-[-0.02em] text-[var(--ink)]">
             {t.roles.requester} {t.nav.dashboard}
           </h1>
-          <p className="text-sm text-[#374151] dark:text-[#CBD5E1] mt-0.5">
-            {t.common.phoneLocked}
-          </p>
+          <p className="text-sm text-[var(--ink-2)] mt-1">{t.common.phoneLocked}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={loadRequests}>
-            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.refresh}
+            {t.actions.refresh}
           </Button>
-          <Link to="/requester/create">
-            <Button size="sm">
-              <PlusCircle className="w-4 h-4" strokeWidth={1.75} /> {t.nav.createRequest}
+          <Link to="/request">
+            <Button variant="signal" size="sm">
+              {t.nav.createRequest}
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatsCard
+      <div className="grid grid-cols-3 gap-4 sm:gap-6">
+        <Stat
           label={t.common.openRequests}
           value={openCount}
-          tone={openCount > 0 ? 'crimson' : 'neutral'}
+          tone={openCount > 0 ? 'signal' : 'default'}
         />
-        <StatsCard label={t.common.matchedActive} value={matchedCount} />
-        <StatsCard label={t.common.fulfilled} value={fulfilledCount} tone="teal" />
+        <Stat label={t.common.matchedActive} value={matchedCount} />
+        <Stat label={t.common.fulfilled} value={fulfilledCount} tone="ok" />
       </div>
 
       {requests.length === 0 ? (
-        <EmptyState
-          icon={ClipboardList}
-          title={lang === 'ta' ? 'கோரிக்கைகள் எதுவும் இல்லை' : 'No requests created yet'}
+        <Empty
+          title={lang === 'ta' ? 'கோரிக்கைகள் எதுவும் இல்லை' : 'No blood requests logged yet'}
           description={
             lang === 'ta'
-              ? 'திருச்சி கொடையாளர்களுக்கு உடனடி அழைப்பு அனுப்ப புதிய கோரிக்கையை உருவாக்கவும்'
-              : 'Create an urgent blood request to notify compatible Tiruchirappalli donors immediately.'
+              ? 'திருச்சி கொடையாளர்களுக்கு உடனடி அழைப்பு அனுப்ப புதிய கோரிக்கையை உருவாக்கவும்.'
+              : 'Dispatch a request to notify nearby 90-day-eligible Tiruchirappalli donors.'
           }
           action={
-            <Link to="/requester/create">
-              <Button>{t.nav.createRequest}</Button>
+            <Link to="/request">
+              <Button variant="signal">{t.nav.createRequest}</Button>
             </Link>
           }
         />
       ) : (
-        <div className="space-y-4">
-          {requests.map((req) => {
+        <div className="border-t-2 border-[var(--rule-structural)] bg-[var(--surface)]">
+          {requests.map((req, idx) => {
             const matches = matchesByReq[req.id];
             const isExpanded = Boolean(expandedMatches[req.id]);
             const contact = contactByReq[req.id];
             const stepIdx = getStepIndex(req.status);
-            return (
-              <Card key={req.id} className="p-4 sm:p-5 space-y-4">
-                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <span className="w-12 h-12 rounded-[10px] bg-[#FDF2F4] dark:bg-[#2B121B] border border-[#F2C0CA] dark:border-[#6E1D34] flex items-center justify-center font-mono-tabular font-semibold text-base text-[#860D23] dark:text-[#FDA4AF] flex-shrink-0">
-                      {req.blood_group}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="font-medium text-base text-[#111827] dark:text-[#F3F4F6]">
-                          {req.hospital_name || req.locality}
-                        </h2>
-                        <Badge variant={req.urgency}>{t.urgency[req.urgency]}</Badge>
-                        <Badge variant={req.status}>{t.status[req.status]}</Badge>
-                      </div>
-                      <p className="text-xs text-[#374151] dark:text-[#CBD5E1] mt-1 font-mono-tabular">
-                        {req.units_needed} {t.common.unitsLabel} · {req.locality} ·{' '}
-                        {formatDistanceToNow(req.created_at, lang)}
-                      </p>
-                    </div>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+            const expandedSection =
+              stepIdx >= 0 || contact || (matches && isExpanded) ? (
+                <div className="space-y-3">
+                  {stepIdx >= 0 && (
+                    <div className="grid grid-cols-3 border border-[var(--rule)] bg-[var(--surface)] divide-x divide-[var(--rule)]">
+                      {STATUS_STEPS.map((st, sIdx) => {
+                        const active = sIdx <= stepIdx;
+                        return (
+                          <div
+                            key={st}
+                            className={`px-3 py-2 text-xs ${
+                              active ? 'border-t-2 border-t-[var(--ok)] font-semibold text-[var(--ink)]' : 'text-[var(--ink-3)]'
+                            }`}
+                          >
+                            <span className="font-mono-tabular mr-1.5">0{sIdx + 1}</span>
+                            {t.status[st]}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {contact && (
+                    <div className="p-3 border border-[var(--ok)] bg-[var(--surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+                      <span>
+                        <strong className="text-[var(--ok)]">{t.common.contactUnlocked}:</strong>{' '}
+                        {contact.donor_name} ({contact.donor_blood_group})
+                      </span>
+                      <a
+                        href={`tel:${contact.donor_phone}`}
+                        className="font-mono-tabular font-semibold text-[var(--ink)] underline underline-offset-4 hover:text-[var(--signal)]"
+                      >
+                        {contact.donor_phone}
+                      </a>
+                    </div>
+                  )}
+
+                  {matches && isExpanded && (
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-[var(--ink-2)]">
+                        {t.actions.rankedDonors} ({matches.length})
+                      </p>
+                      {matches.length === 0 ? (
+                        <p className="text-xs text-[var(--ink-3)]">
+                          No eligible donors found within {req.search_radius_km} km.
+                        </p>
+                      ) : (
+                        <div className="border border-[var(--rule)] bg-[var(--surface)] divide-y divide-[var(--rule)]">
+                          {matches.slice(0, 6).map((m, mIdx) => (
+                            <div
+                              key={m.donor_id}
+                              className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                            >
+                              <div className="min-w-0 truncate">
+                                <span className="font-mono-tabular text-[var(--ink-3)] mr-2">
+                                  #{mIdx + 1}
+                                </span>
+                                <span className="font-semibold text-[var(--ink)]">
+                                  {m.display_name}
+                                </span>
+                                <span className="font-mono-tabular text-[var(--ink-2)] ml-2">
+                                  {m.blood_group} · {m.locality} · {m.distance_km} km
+                                </span>
+                              </div>
+                              <Badge variant={m.response === 'accepted' ? 'fulfilled' : 'default'}>
+                                {m.response}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : null;
+
+            return (
+              <Row
+                key={req.id}
+                style={{ animationDelay: `${idx * 30}ms` }}
+                className="wb-row-stagger"
+                bloodGroup={req.blood_group}
+                title={req.hospital_name || req.locality}
+                subtitle={req.locality}
+                meta={`${req.units_needed} ${t.common.unitsLabel} · ${formatDistanceToNow(req.created_at, lang)}`}
+                status={
+                  <>
+                    <Badge variant={req.urgency}>{t.urgency[req.urgency]}</Badge>
+                    <Badge variant={req.status}>{t.status[req.status]}</Badge>
+                  </>
+                }
+                actions={
+                  <>
                     <Button
                       variant="outline"
                       size="sm"
                       aria-expanded={isExpanded}
                       onClick={() => toggleMatches(req.id)}
                     >
-                      <Users className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.rankedDonors}
+                      {t.actions.rankedDonors}
                     </Button>
-
                     {['matched', 'in_progress'].includes(req.status) && (
                       <Button
-                        variant="success"
+                        variant="ok"
                         size="sm"
                         onClick={() => handleStatus(req.id, 'fulfilled')}
                         disabled={busyId === req.id}
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />{' '}
                         {t.actions.confirmFulfilled}
                       </Button>
                     )}
-
                     {['open', 'matched'].includes(req.status) && (
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
-                        onClick={() => handleStatus(req.id, 'cancelled')}
+                        onClick={() => setConfirmCancelId(req.id)}
                         disabled={busyId === req.id}
                       >
-                        <XCircle className="w-3.5 h-3.5" strokeWidth={1.75} />{' '}
                         {t.actions.cancelRequest}
                       </Button>
                     )}
-                  </div>
-                </div>
-
-                {stepIdx >= 0 && (
-                  <div className="grid grid-cols-3 gap-2 pt-1" aria-label="Request progress">
-                    {STATUS_STEPS.map((st, idx) => {
-                      const active = idx <= stepIdx;
-                      return (
-                        <div key={st} className="space-y-1">
-                          <div
-                            className={`h-1.5 rounded-full ${
-                              active
-                                ? 'bg-[#0F766E] dark:bg-[#14B8A6]'
-                                : 'bg-[#DFE5EE] dark:bg-[#222B3A]'
-                            }`}
-                          />
-                          <p
-                            className={`text-[11px] font-medium ${
-                              active
-                                ? 'text-[#111827] dark:text-[#F3F4F6]'
-                                : 'text-[#4B5563] dark:text-[#94A3B8]'
-                            }`}
-                          >
-                            {t.status[st]}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {contact && (
-                  <div className="p-3 rounded-[8px] bg-[#F0FDFA] dark:bg-[#0E2926] border border-[#99F6E4] dark:border-[#115E59] text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[#115E59] dark:text-[#5EEAD4]">
-                    <span>
-                      {t.roles.donor}: <strong>{contact.donor_name}</strong> (
-                      {contact.donor_blood_group})
-                    </span>
-                    <a
-                      href={`tel:${contact.donor_phone}`}
-                      className="font-mono-tabular font-semibold text-[#A3122D] dark:text-[#FDA4AF] underline inline-flex items-center gap-1 min-h-9"
-                    >
-                      <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {contact.donor_phone}
-                    </a>
-                  </div>
-                )}
-
-                {matches && isExpanded && (
-                  <div className="pt-3 border-t border-[#DDE3EC] dark:border-[#252F3F] space-y-2">
-                    <p className="text-xs font-medium text-[#374151] dark:text-[#CBD5E1]">
-                      {t.actions.rankedDonors} ({matches.length})
-                    </p>
-                    {matches.length === 0 ? (
-                      <p className="text-xs text-[#4B5563] dark:text-[#94A3B8]">
-                        No eligible donors found within {req.search_radius_km} km.
-                      </p>
-                    ) : (
-                      <div className="grid sm:grid-cols-2 gap-2">
-                        {matches.slice(0, 6).map((m, idx) => (
-                          <div
-                            key={m.donor_id}
-                            className="p-2.5 rounded-[8px] bg-[#F4F6F9] dark:bg-[#1A222E] border border-[#DDE3EC] dark:border-[#252F3F] flex items-center justify-between gap-2 text-xs"
-                          >
-                            <div className="min-w-0">
-                              <span className="font-medium text-[#111827] dark:text-[#F3F4F6] block truncate">
-                                #{idx + 1} {m.display_name} ·{' '}
-                                <span className="font-mono-tabular text-[#A3122D] dark:text-[#FDA4AF]">
-                                  {m.blood_group}
-                                </span>
-                              </span>
-                              <p className="text-[#374151] dark:text-[#CBD5E1] truncate">
-                                {m.locality} ·{' '}
-                                <span className="font-mono-tabular">{m.distance_km} km</span>
-                              </p>
-                            </div>
-                            <Badge variant={m.response === 'accepted' ? 'fulfilled' : 'default'}>
-                              {m.response}
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </Card>
+                  </>
+                }
+                expanded={expandedSection}
+              />
             );
           })}
         </div>
       )}
 
-      <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#EAEEF4] dark:bg-[#1A222E]">
-        <p className="text-sm text-[#374151] dark:text-[#CBD5E1]">
-          {lang === 'ta'
-            ? 'அவசர தேவை உள்ளதா? உடனடியாக பொருந்தும் கொடையாளர்களை தேடுங்கள்'
-            : 'Need urgent blood for another patient or ward?'}
-        </p>
-        <Link to="/requester/create" className="w-full sm:w-auto flex-shrink-0">
-          <Button size="sm" className="w-full sm:w-auto">
-            {t.nav.createRequest} <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-          </Button>
-        </Link>
-      </Card>
+      <ConfirmModal
+        open={Boolean(confirmCancelId)}
+        title={t.common.cancelConfirmTitle}
+        description={t.common.cancelConfirmBody}
+        confirmLabel={t.actions.confirmCancel}
+        cancelLabel={t.actions.keepRequest}
+        busy={Boolean(busyId)}
+        onCancel={() => setConfirmCancelId(null)}
+        onConfirm={() => confirmCancelId && handleStatus(confirmCancelId, 'cancelled')}
+      />
     </div>
   );
 };

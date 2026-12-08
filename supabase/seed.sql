@@ -127,6 +127,18 @@ BEGIN
      now(), now())
   ON CONFLICT (id) DO NOTHING;
 
+  -- GoTrue expects empty strings (not NULL) in auth.users token columns when queried at login
+  UPDATE auth.users
+  SET
+    confirmation_token = COALESCE(confirmation_token, ''),
+    email_change = COALESCE(email_change, ''),
+    email_change_token_new = COALESCE(email_change_token_new, ''),
+    recovery_token = COALESCE(recovery_token, '')
+  WHERE id IN (
+    u_req_demo, u_req_2, u_coord_demo,
+    u_don_demo, u_don_2, u_don_3, u_don_4, u_don_5, u_don_6, u_don_7, u_don_8, u_don_9, u_don_10
+  );
+
   -- Ensure auth.identities exist for Supabase password login
   INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
   SELECT

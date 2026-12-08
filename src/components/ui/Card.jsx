@@ -4,7 +4,7 @@ export function Card({ className, ...props }) {
   return (
     <div
       className={cn(
-        'bg-white rounded-[14px] border border-[#DDE3EC] text-[#111827] dark:bg-[#131922] dark:border-[#252F3F] dark:text-[#F3F4F6]',
+        'bg-[var(--surface)] rounded-[2px] border border-[var(--rule)] text-[var(--ink)]',
         className
       )}
       {...props}
@@ -13,9 +13,9 @@ export function Card({ className, ...props }) {
 }
 
 export function CardHeader({ className, ...props }) {
-  return <div className={cn('p-5 pb-3', className)} {...props} />;
+  return <div className={cn('p-4 pb-2 border-b border-[var(--rule)]', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }) {
-  return <div className={cn('p-5 pt-0', className)} {...props} />;
+  return <div className={cn('p-4', className)} {...props} />;
 }
