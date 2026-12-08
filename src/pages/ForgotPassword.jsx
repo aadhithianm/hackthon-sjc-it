@@ -35,7 +35,7 @@ const ForgotPassword = () => {
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-4">
-      <Card className="max-w-md w-full p-6 sm:p-8 shadow-[0_12px_32px_rgba(24,20,18,0.06)]">
+      <Card className="max-w-md w-full p-6 sm:p-8 shadow-[0_12px_32px_rgba(17,24,39,0.06)]">
         <div className="flex items-center justify-between mb-6">
           <Link to="/" className="inline-flex items-center gap-2">
             <div className="w-8 h-8 rounded-[8px] bg-[#A3122D] flex items-center justify-center">
@@ -58,25 +58,25 @@ const ForgotPassword = () => {
           <div className="text-center space-y-3 py-4">
             <CheckCircle2 className="w-10 h-10 text-[#0F766E] mx-auto" strokeWidth={1.75} />
             <h1 className="font-display text-xl font-semibold text-[#111827]">
-              {lang === 'ta' ? 'à®®à¯€à®Ÿà¯à®Ÿà®®à¯ˆà®ªà¯à®ªà¯ à®‡à®£à¯ˆà®ªà¯à®ªà¯ à®…à®©à¯à®ªà¯à®ªà®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯' : 'Reset link sent'}
+              {lang === 'ta' ? 'மீட்டமைப்பு இணைப்பு அனுப்பப்பட்டது' : 'Reset link sent'}
             </h1>
             <p className="text-sm text-[#374151]">
               {lang === 'ta'
-                ? 'à®‰à®™à¯à®•à®³à¯ à®®à®¿à®©à¯à®©à®žà¯à®šà®²à®¿à®²à¯ à®‰à®³à¯à®³ à®‡à®£à¯ˆà®ªà¯à®ªà¯ˆà®¤à¯ à®¤à®¿à®±à®•à¯à®•à®µà¯à®®à¯'
+                ? 'உங்கள் மின்னஞ்சலில் உள்ள இணைப்பைத் திறக்கவும்'
                 : 'Check your inbox for the password recovery link.'}
             </p>
             <Link to="/login" className="inline-block text-sm font-medium text-[#A3122D] hover:underline pt-2">
-              {t.signIn} â†’
+              {t.signIn} →
             </Link>
           </div>
         ) : (
           <>
             <h1 className="font-display text-2xl font-semibold text-[#111827] mb-1">
-              {lang === 'ta' ? 'à®•à®Ÿà®µà¯à®šà¯à®šà¯Šà®²à¯ à®®à¯€à®Ÿà¯à®Ÿà®®à¯ˆà®ªà¯à®ªà¯' : 'Reset password'}
+              {lang === 'ta' ? 'கடவுச்சொல் மீட்டமைப்பு' : 'Reset password'}
             </h1>
             <p className="text-sm text-[#374151] mb-5">
               {lang === 'ta'
-                ? 'à®‰à®™à¯à®•à®³à¯ à®ªà®¤à®¿à®µà¯à®šà¯†à®¯à¯à®¯à®ªà¯à®ªà®Ÿà¯à®Ÿ à®®à®¿à®©à¯à®©à®žà¯à®šà®²à¯ˆ à®‰à®³à¯à®³à®¿à®Ÿà®µà¯à®®à¯'
+                ? 'உங்கள் பதிவுசெய்யப்பட்ட மின்னஞ்சலை உள்ளிடவும்'
                 : 'Enter your registered email to receive a recovery link'}
             </p>
 
@@ -89,7 +89,7 @@ const ForgotPassword = () => {
             <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
               <div>
                 <label htmlFor="reset-email" className="block text-sm font-medium text-[#111827] mb-1.5">
-                  {lang === 'ta' ? 'à®®à®¿à®©à¯à®©à®žà¯à®šà®²à¯' : 'Email address'}
+                  {lang === 'ta' ? 'மின்னஞ்சல்' : 'Email address'}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4B5563]" strokeWidth={1.75} />
@@ -111,7 +111,7 @@ const ForgotPassword = () => {
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
-                    {lang === 'ta' ? 'à®‡à®£à¯ˆà®ªà¯à®ªà¯ˆ à®…à®©à¯à®ªà¯à®ªà¯' : 'Send reset link'}{' '}
+                    {lang === 'ta' ? 'இணைப்பை அனுப்பு' : 'Send reset link'}{' '}
                     <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                   </>
                 )}

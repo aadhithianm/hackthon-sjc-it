@@ -13,7 +13,7 @@ import { Droplets, Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, Languages } fro
 
 const DEMO_ACCOUNTS = [
   { roleKey: 'requester', email: 'requester@bloodbridge.in', area: 'Thillai Nagar' },
-  { roleKey: 'donor', email: 'donor@bloodbridge.in', area: 'Srirangam Â· O+' },
+  { roleKey: 'donor', email: 'donor@bloodbridge.in', area: 'Srirangam · O+' },
   { roleKey: 'coordinator', email: 'coordinator@bloodbridge.in', area: 'MGMGH Puthur' },
 ];
 
@@ -55,7 +55,7 @@ const Login = () => {
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] flex flex-col justify-center p-4">
-      <Card className="max-w-md w-full mx-auto p-6 sm:p-8 shadow-[0_12px_32px_rgba(24,20,18,0.06)]">
+      <Card className="max-w-md w-full mx-auto p-6 sm:p-8 shadow-[0_12px_32px_rgba(17,24,39,0.06)]">
         <div className="flex items-center justify-between mb-6">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-[8px] bg-[#A3122D] flex items-center justify-center">
@@ -94,7 +94,7 @@ const Login = () => {
         <form onSubmit={form.handleSubmit(handleLogin)} className="space-y-4">
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-[#111827] mb-1.5">
-              {lang === 'ta' ? 'à®®à®¿à®©à¯à®©à®žà¯à®šà®²à¯' : 'Email'}
+              {lang === 'ta' ? 'மின்னஞ்சல்' : 'Email'}
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4B5563]" strokeWidth={1.75} />
@@ -104,7 +104,7 @@ const Login = () => {
                 type="email"
                 autoComplete="email"
                 placeholder="requester@bloodbridge.in"
-                className="w-full h-10 pl-9 pr-3 border border-[#C2CBD9] bg-white rounded-[8px] text-sm text-[#111827] placeholder:text-[#4B5563]"
+                className="w-full h-10 pl-9 pr-3 border border-[#C2CBD9] bg-white rounded-[8px] text-sm text-[#111827]"
               />
             </div>
             {form.formState.errors.email && (
@@ -114,7 +114,7 @@ const Login = () => {
 
           <div>
             <label htmlFor="login-password" className="block text-sm font-medium text-[#111827] mb-1.5">
-              {lang === 'ta' ? 'à®•à®Ÿà®µà¯à®šà¯à®šà¯Šà®²à¯' : 'Password'}
+              {lang === 'ta' ? 'கடவுச்சொல்' : 'Password'}
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4B5563]" strokeWidth={1.75} />
@@ -123,8 +123,8 @@ const Login = () => {
                 {...form.register('password')}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
-                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
-                className="w-full h-10 pl-9 pr-10 border border-[#C2CBD9] bg-white rounded-[8px] text-sm text-[#111827] placeholder:text-[#4B5563]"
+                placeholder="••••••••"
+                className="w-full h-10 pl-9 pr-10 border border-[#C2CBD9] bg-white rounded-[8px] text-sm text-[#111827]"
               />
               <button
                 type="button"
@@ -142,7 +142,7 @@ const Login = () => {
 
           <div className="flex justify-end">
             <Link to="/forgot-password" className="text-xs font-medium text-[#A3122D] hover:underline">
-              {lang === 'ta' ? 'à®•à®Ÿà®µà¯à®šà¯à®šà¯Šà®²à¯ à®®à®±à®¨à¯à®¤à®¤à®¾' : 'Forgot password'}
+              {lang === 'ta' ? 'கடவுச்சொல் மறந்ததா' : 'Forgot password'}
             </Link>
           </div>
 
@@ -159,7 +159,7 @@ const Login = () => {
 
         <div className="mt-6 pt-5 border-t border-[#DDE3EC]">
           <p className="text-xs font-medium text-[#374151] mb-2.5">
-            {lang === 'ta' ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿ à®®à®¾à®¤à®¿à®°à®¿ à®•à®£à®•à¯à®•à¯à®•à®³à¯' : 'Tiruchirappalli demo logins'} Â·{' '}
+            {lang === 'ta' ? 'திருச்சி மாதிரி கணக்குகள்' : 'Tiruchirappalli demo logins'} ·{' '}
             <code className="font-mono-tabular text-[#111827]">BloodBridge@2026</code>
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -180,7 +180,7 @@ const Login = () => {
         </div>
 
         <p className="text-center text-sm text-[#374151] mt-6">
-          {lang === 'ta' ? 'à®ªà¯à®¤à®¿à®¯ à®ªà®¯à®©à®°à®¾' : 'Need an account'}{' '}
+          {lang === 'ta' ? 'புதிய பயனரா' : 'Need an account'}{' '}
           <Link to="/register" className="text-[#A3122D] font-medium hover:underline">
             {t.signUp}
           </Link>

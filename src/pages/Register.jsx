@@ -60,15 +60,15 @@ const Register = () => {
         <Card className="max-w-md w-full p-8 text-center">
           <CheckCircle2 className="w-10 h-10 text-[#0F766E] mx-auto mb-4" strokeWidth={1.75} />
           <h1 className="font-display text-xl font-semibold text-[#111827] mb-2">
-            {lang === 'ta' ? 'à®•à®£à®•à¯à®•à¯ à®‰à®°à¯à®µà®¾à®•à¯à®•à®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯' : 'Account created'}
+            {lang === 'ta' ? 'கணக்கு உருவாக்கப்பட்டது' : 'Account created'}
           </h1>
           <p className="text-sm text-[#374151] mb-5">
             {lang === 'ta'
-              ? 'à®‰à®™à¯à®•à®³à¯ à®®à®¿à®©à¯à®©à®žà¯à®šà®²à¯ˆ à®šà®°à®¿à®ªà®¾à®°à¯à®¤à¯à®¤à¯ à®‡à®ªà¯à®ªà¯‹à®¤à¯ à®‰à®³à¯à®¨à¯à®´à¯ˆà®¯à®²à®¾à®®à¯'
+              ? 'உங்கள் மின்னஞ்சலை சரிபார்த்து இப்போது உள்நுழையலாம்'
               : 'Verify your email if prompted, then sign in to open your BloodBridge workspace.'}
           </p>
           <Link to="/login" className="text-sm font-medium text-[#A3122D] hover:underline">
-            {t.signIn} â†’
+            {t.signIn} →
           </Link>
         </Card>
       </div>
@@ -77,7 +77,7 @@ const Register = () => {
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] flex flex-col justify-center p-4">
-      <Card className="max-w-lg w-full mx-auto p-6 sm:p-8 shadow-[0_12px_32px_rgba(24,20,18,0.06)]">
+      <Card className="max-w-lg w-full mx-auto p-6 sm:p-8 shadow-[0_12px_32px_rgba(17,24,39,0.06)]">
         <div className="flex items-center justify-between mb-6">
           <Link to="/" className="inline-flex items-center gap-2">
             <div className="w-8 h-8 rounded-[8px] bg-[#A3122D] flex items-center justify-center">
@@ -99,7 +99,7 @@ const Register = () => {
         <h1 className="font-display text-2xl font-semibold text-[#111827] mb-1">{t.signUp}</h1>
         <p className="text-sm text-[#374151] mb-5">
           {lang === 'ta'
-            ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿à®°à®¾à®ªà¯à®ªà®³à¯à®³à®¿ à®•à¯Šà®Ÿà¯ˆà®¯à®¾à®³à®°à¯ à®…à®²à¯à®²à®¤à¯ à®¤à¯‡à®µà¯ˆà®ªà¯à®ªà®Ÿà¯à®ªà®µà®°à®¾à®• à®‡à®£à¯ˆà®¯à¯à®™à¯à®•à®³à¯'
+            ? 'திருச்சிராப்பள்ளி கொடையாளர் அல்லது தேவைப்படுபவராக இணையுங்கள்'
             : 'Join as a verified donor or blood requester in Tiruchirappalli'}
         </p>
 
@@ -129,7 +129,7 @@ const Register = () => {
 
           <div>
             <label htmlFor="reg-name" className="block text-sm font-medium text-[#111827] mb-1.5">
-              {lang === 'ta' ? 'à®®à¯à®´à¯ à®ªà¯†à®¯à®°à¯' : 'Full name'}
+              {lang === 'ta' ? 'முழு பெயர்' : 'Full name'}
             </label>
             <input
               id="reg-name"
@@ -145,7 +145,7 @@ const Register = () => {
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="reg-email" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®®à®¿à®©à¯à®©à®žà¯à®šà®²à¯' : 'Email'}
+                {lang === 'ta' ? 'மின்னஞ்சல்' : 'Email'}
               </label>
               <input
                 id="reg-email"
@@ -160,7 +160,7 @@ const Register = () => {
             </div>
             <div>
               <label htmlFor="reg-phone" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? '10 à®‡à®²à®•à¯à®• à®•à¯ˆà®ªà¯‡à®šà®¿ à®Žà®£à¯' : '10-digit phone'}
+                {lang === 'ta' ? '10 இலக்க கைபேசி எண்' : '10-digit phone'}
               </label>
               <input
                 id="reg-phone"
@@ -177,7 +177,7 @@ const Register = () => {
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="reg-locality" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿ à®ªà®•à¯à®¤à®¿' : 'Tiruchirappalli area'}
+                {lang === 'ta' ? 'திருச்சி பகுதி' : 'Tiruchirappalli area'}
               </label>
               <select
                 id="reg-locality"
@@ -195,7 +195,7 @@ const Register = () => {
             {selectedRole === 'donor' && (
               <div>
                 <label htmlFor="reg-blood" className="block text-sm font-medium text-[#111827] mb-1.5">
-                  {lang === 'ta' ? 'à®‡à®°à®¤à¯à®¤ à®µà®•à¯ˆ' : 'Blood group'}
+                  {lang === 'ta' ? 'இரத்த வகை' : 'Blood group'}
                 </label>
                 <select
                   id="reg-blood"
@@ -216,7 +216,7 @@ const Register = () => {
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="reg-pass" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®•à®Ÿà®µà¯à®šà¯à®šà¯Šà®²à¯' : 'Password'}
+                {lang === 'ta' ? 'கடவுச்சொல்' : 'Password'}
               </label>
               <input
                 id="reg-pass"
@@ -231,7 +231,7 @@ const Register = () => {
             </div>
             <div>
               <label htmlFor="reg-confirm" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®•à®Ÿà®µà¯à®šà¯à®šà¯Šà®²à¯à®²à¯ˆ à®‰à®±à¯à®¤à®¿à®šà¯†à®¯à¯' : 'Confirm password'}
+                {lang === 'ta' ? 'கடவுச்சொல்லை உறுதிசெய்' : 'Confirm password'}
               </label>
               <input
                 id="reg-confirm"
@@ -258,7 +258,7 @@ const Register = () => {
         </form>
 
         <p className="text-center text-sm text-[#374151] mt-5">
-          {lang === 'ta' ? 'à®à®±à¯à®•à®©à®µà¯‡ à®•à®£à®•à¯à®•à¯ à®‰à®³à¯à®³à®¤à®¾' : 'Already registered'}{' '}
+          {lang === 'ta' ? 'ஏற்கனவே கணக்கு உள்ளதா' : 'Already registered'}{' '}
           <Link to="/login" className="text-[#A3122D] font-medium hover:underline">{t.signIn}</Link>
         </p>
       </Card>

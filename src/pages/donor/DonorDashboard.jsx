@@ -73,7 +73,7 @@ const DonorDashboard = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold text-[#111827]">
-            {user?.full_name} Â· <span className="font-mono-tabular text-[#A3122D]">{user?.blood_group}</span>
+            {user?.full_name} · <span className="font-mono-tabular text-[#A3122D]">{user?.blood_group}</span>
           </h1>
           <p className="text-sm text-[#374151] mt-0.5">{user?.locality}</p>
         </div>
@@ -106,9 +106,9 @@ const DonorDashboard = () => {
         <p className="text-xs mt-1">
           {eligibility.eligible
             ? (lang === 'ta'
-              ? '90 à®¨à®¾à®Ÿà¯à®•à®³à¯ à®‡à®Ÿà¯ˆà®µà¯†à®³à®¿ à®®à¯à®Ÿà®¿à®¨à¯à®¤à¯à®³à¯à®³à®¤à¯ â€” à®¨à¯€à®™à¯à®•à®³à¯ à®ªà¯Šà®°à¯à®¨à¯à®¤à¯à®®à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ˆ à®à®±à¯à®•à®²à®¾à®®à¯'
+              ? '90 நாட்கள் இடைவெளி முடிந்துள்ளது — நீங்கள் பொருந்தும் கோரிக்கைகளை ஏற்கலாம்'
               : '90-day recovery gap satisfied; you can accept compatible requests immediately.')
-            : `${eligibility.daysRemaining}d Â· ${formatDate(eligibility.nextEligibleDate, lang)}`}
+            : `${eligibility.daysRemaining}d · ${formatDate(eligibility.nextEligibleDate, lang)}`}
         </p>
       </Card>
 
@@ -135,10 +135,10 @@ const DonorDashboard = () => {
         {feed.length === 0 ? (
           <EmptyState
             icon={Droplets}
-            title={lang === 'ta' ? 'à®¤à®±à¯à®ªà¯‹à®¤à¯ à®ªà¯Šà®°à¯à®¨à¯à®¤à¯à®®à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®‡à®²à¯à®²à¯ˆ' : 'No compatible open requests right now'}
+            title={lang === 'ta' ? 'தற்போது பொருந்தும் கோரிக்கைகள் இல்லை' : 'No compatible open requests right now'}
             description={
               lang === 'ta'
-                ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿à®°à®¾à®ªà¯à®ªà®³à¯à®³à®¿à®¯à®¿à®²à¯ à®‰à®™à¯à®•à®³à¯ à®‡à®°à®¤à¯à®¤ à®µà®•à¯ˆ à®¤à¯‡à®µà¯ˆà®ªà¯à®ªà®Ÿà¯à®®à¯à®ªà¯‹à®¤à¯ à®‡à®™à¯à®•à¯‡ à®•à®¾à®£à¯à®ªà®¿à®•à¯à®•à®ªà¯à®ªà®Ÿà¯à®®à¯'
+                ? 'திருச்சிராப்பள்ளியில் உங்கள் இரத்த வகை தேவைப்படும்போது இங்கே காண்பிக்கப்படும்'
                 : 'When a nearby Tiruchirappalli hospital or requester needs your blood type, it appears here.'
             }
           />
@@ -164,8 +164,8 @@ const DonorDashboard = () => {
                     <p className="text-xs text-[#374151] mt-1 flex items-center gap-1.5 flex-wrap font-mono-tabular">
                       <MapPin className="w-3.5 h-3.5 text-[#4B5563]" strokeWidth={1.75} />
                       <span>{req.locality}</span>
-                      <span>Â· {req.distance_km} km</span>
-                      <span>Â· {req.units_needed} {t.common.unitsLabel}</span>
+                      <span>· {req.distance_km} km</span>
+                      <span>· {req.units_needed} {t.common.unitsLabel}</span>
                     </p>
                   </div>
                 </div>
@@ -183,7 +183,7 @@ const DonorDashboard = () => {
       {history.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-display text-lg font-semibold text-[#111827]">
-            {lang === 'ta' ? 'à®¤à®¾à®© à®µà®°à®²à®¾à®±à¯' : 'Donation history'}
+            {lang === 'ta' ? 'தான வரலாறு' : 'Donation history'}
           </h2>
           <Card className="divide-y divide-[#DDE3EC]">
             {history.map((d) => (
@@ -198,6 +198,19 @@ const DonorDashboard = () => {
           </Card>
         </section>
       )}
+
+      <Card className="p-4 flex flex-wrap items-center justify-between gap-3 bg-[#EAEEF4]">
+        <p className="text-sm text-[#374151]">
+          {lang === 'ta'
+            ? 'அவசர கோரிக்கைகளுக்கு உடனடியாக பதிலளிக்க செயல் பட்டியலைத் திறக்கவும்'
+            : 'Ready to respond? Open the ranked Trichy action feed to commit with one tap.'}
+        </p>
+        <Link to="/donor/requests">
+          <Button size="sm">
+            {t.actions.openFullFeed} <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+          </Button>
+        </Link>
+      </Card>
     </div>
   );
 };

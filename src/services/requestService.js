@@ -1,4 +1,4 @@
-import { requireSupabase } from '../lib/supabase';
+import { requireSupabase, isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export const requestService = {
   async createRequestAndMatch({
@@ -91,5 +91,26 @@ export const requestService = {
     });
     if (error) throw error;
     return data;
+  },
+
+  subscribeToRequesterUpdates(userId, onChange) {
+    if (!isSupabaseConfigured || !supabase || !userId) return () => {};
+    const channel = supabase
+      .channel(`requester_requests_${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'blood_requests',
+          filter: `requester_id=eq.${userId}`,
+        },
+        () => onChange()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   },
 };

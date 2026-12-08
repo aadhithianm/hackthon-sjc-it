@@ -1,4 +1,5 @@
 ﻿import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { requestService } from '../../services/requestService';
@@ -7,7 +8,7 @@ import { getTimeRemaining } from '../../utils/dateUtils';
 import { Badge, EmptyState, SkeletonCard, Card } from '../../components/common';
 import { Button } from '../../components/ui/Button';
 import { toast } from 'sonner';
-import { Droplets, MapPin, Clock, CheckCircle2, Phone, Loader2, Navigation, RefreshCw } from 'lucide-react';
+import { Droplets, MapPin, Clock, CheckCircle2, Phone, Loader2, Navigation, RefreshCw, ArrowRight } from 'lucide-react';
 
 const DonorRequests = () => {
   const { user, refreshProfile } = useAuth();
@@ -19,23 +20,47 @@ const DonorRequests = () => {
 
   const eligibility = getDonationEligibility(user?.last_donation_date);
 
+  const hydrateAssignedContacts = useCallback(async (rows) => {
+    const assigned = rows.filter((r) => r.is_assigned_to_me && ['matched', 'in_progress', 'fulfilled'].includes(r.status));
+    const entries = await Promise.all(
+      assigned.map(async (r) => {
+        try {
+          const c = await requestService.getMatchedContact(r.id);
+          return [r.id, c];
+        } catch {
+          return null;
+        }
+      })
+    );
+    const next = {};
+    for (const entry of entries) {
+      if (entry) next[entry[0]] = entry[1];
+    }
+    if (Object.keys(next).length > 0) {
+      setContacts((prev) => ({ ...prev, ...next }));
+    }
+  }, []);
+
   const loadFeed = useCallback(async () => {
     try {
       const rows = await requestService.getDonorFeed();
       setRequests(rows);
+      await hydrateAssignedContacts(rows);
     } catch (err) {
       toast.error(err.message || 'Failed to load requests');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [hydrateAssignedContacts]);
 
   useEffect(() => {
     let active = true;
     requestService
       .getDonorFeed()
       .then((rows) => {
-        if (active) setRequests(rows);
+        if (!active) return;
+        setRequests(rows);
+        hydrateAssignedContacts(rows);
       })
       .catch((err) => {
         if (active) toast.error(err.message || 'Failed to load requests');
@@ -46,16 +71,14 @@ const DonorRequests = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [hydrateAssignedContacts]);
 
   const handleAccept = async (requestId) => {
     setBusyId(requestId);
     try {
       await requestService.acceptRequest(requestId);
-      toast.success(lang === 'ta' ? 'à®ªà¯Šà®°à¯à®¤à¯à®¤à®®à¯ à®‰à®±à¯à®¤à®¿à®¯à®¾à®©à®¤à¯' : 'Matched â€” requester contact unlocked');
+      toast.success(lang === 'ta' ? 'பொருத்தம் உறுதியானது' : 'Matched — requester contact unlocked');
       await loadFeed();
-      const contact = await requestService.getMatchedContact(requestId);
-      setContacts((prev) => ({ ...prev, [requestId]: contact }));
     } catch (err) {
       toast.error(err.message || 'Unable to accept request');
     } finally {
@@ -67,21 +90,12 @@ const DonorRequests = () => {
     setBusyId(requestId);
     try {
       await requestService.transitionStatus(requestId, 'in_progress');
-      toast.success(lang === 'ta' ? 'à®¨à®¿à®²à¯ˆ à®®à®¾à®±à¯à®±à®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯' : 'Marked en route');
+      toast.success(lang === 'ta' ? 'நிலை மாற்றப்பட்டது' : 'Marked en route');
       await loadFeed();
     } catch (err) {
       toast.error(err.message || 'Status update failed');
     } finally {
       setBusyId(null);
-    }
-  };
-
-  const handleRevealContact = async (requestId) => {
-    try {
-      const contact = await requestService.getMatchedContact(requestId);
-      setContacts((prev) => ({ ...prev, [requestId]: contact }));
-    } catch (err) {
-      toast.error(err.message || 'Contact not available');
     }
   };
 
@@ -100,7 +114,7 @@ const DonorRequests = () => {
           <h1 className="font-display text-2xl font-semibold text-[#111827]">{t.nav.requests}</h1>
           <p className="text-sm text-[#374151] mt-0.5">
             {lang === 'ta'
-              ? 'à®…à®µà®šà®°à®®à¯, à®‡à®°à®¤à¯à®¤ à®ªà¯Šà®°à¯à®¤à¯à®¤à®®à¯ à®®à®±à¯à®±à¯à®®à¯ à®¤à¯‚à®°à®¤à¯à®¤à®¿à®©à¯ à®…à®Ÿà®¿à®ªà¯à®ªà®Ÿà¯ˆà®¯à®¿à®²à¯ à®µà®°à®¿à®šà¯ˆà®ªà¯à®ªà®Ÿà¯à®¤à¯à®¤à®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯'
+              ? 'அவசரம், இரத்த பொருத்தம் மற்றும் தூரத்தின் அடிப்படையில் வரிசைப்படுத்தப்பட்டது'
               : 'Ranked by urgency, blood compatibility, and distance across Tiruchirappalli'}
           </p>
         </div>
@@ -126,11 +140,16 @@ const DonorRequests = () => {
       {requests.length === 0 ? (
         <EmptyState
           icon={Droplets}
-          title={lang === 'ta' ? 'à®ªà¯Šà®°à¯à®¨à¯à®¤à¯à®®à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®‡à®²à¯à®²à¯ˆ' : 'No matching requests'}
+          title={lang === 'ta' ? 'பொருந்தும் கோரிக்கைகள் இல்லை' : 'No matching requests'}
           description={
             lang === 'ta'
-              ? 'à®¤à®±à¯à®ªà¯‹à®¤à¯ à®‰à®™à¯à®•à®³à¯ à®‡à®°à®¤à¯à®¤ à®µà®•à¯ˆà®•à¯à®•à¯ à®ªà¯Šà®°à¯à®¨à¯à®¤à¯à®®à¯ à®¤à®¿à®±à®¨à¯à®¤ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®‡à®²à¯à®²à¯ˆ'
+              ? 'தற்போது உங்கள் இரத்த வகைக்கு பொருந்தும் திறந்த கோரிக்கைகள் இல்லை'
               : 'No open compatible blood requests are currently within range.'
+          }
+          action={
+            <Link to="/donor/profile">
+              <Button variant="outline" size="sm">Update Tiruchirappalli locality</Button>
+            </Link>
           }
         />
       ) : (
@@ -161,9 +180,9 @@ const DonorRequests = () => {
                           <MapPin className="w-3.5 h-3.5 text-[#4B5563]" strokeWidth={1.75} />
                           {req.locality}
                         </span>
-                        <span>Â· {req.distance_km} km</span>
-                        <span>Â· {req.units_needed} {t.common.unitsLabel}</span>
-                        <span className="font-sans">Â· {req.requester_first_name}</span>
+                        <span>· {req.distance_km} km</span>
+                        <span>· {req.units_needed} {t.common.unitsLabel}</span>
+                        <span className="font-sans">· {req.requester_first_name}</span>
                       </p>
                       {req.notes && <p className="text-xs text-[#374151] mt-2">{req.notes}</p>}
                     </div>
@@ -208,30 +227,17 @@ const DonorRequests = () => {
                   </div>
                 </div>
 
-                {req.is_assigned_to_me && (
-                  <div className="pt-3 border-t border-[#DDE3EC] flex flex-wrap items-center justify-between gap-3">
-                    {contact ? (
-                      <div className="text-sm text-[#111827] flex items-center gap-2">
-                        <Phone className="w-4 h-4 text-[#0F766E]" strokeWidth={1.75} />
-                        <span>
-                          <strong>{contact.requester_name}</strong> Â·{' '}
-                          <a
-                            href={`tel:${contact.requester_phone}`}
-                            className="font-mono-tabular font-semibold text-[#A3122D] underline"
-                          >
-                            {contact.requester_phone}
-                          </a>
-                        </span>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleRevealContact(req.id)}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A3122D] hover:underline cursor-pointer"
-                      >
-                        <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.revealContact}
-                      </button>
-                    )}
+                {req.is_assigned_to_me && contact && (
+                  <div className="p-3 rounded-[8px] bg-[#F0FDFA] border border-[#99F6E4] flex flex-wrap items-center justify-between gap-3 text-sm text-[#115E59]">
+                    <span>
+                      <strong>{contact.requester_name}</strong> · {contact.hospital_name || contact.locality}
+                    </span>
+                    <a
+                      href={`tel:${contact.requester_phone}`}
+                      className="font-mono-tabular font-semibold text-[#A3122D] underline inline-flex items-center gap-1.5"
+                    >
+                      <Phone className="w-4 h-4" strokeWidth={1.75} /> {contact.requester_phone}
+                    </a>
                   </div>
                 )}
               </Card>
@@ -239,6 +245,19 @@ const DonorRequests = () => {
           })}
         </div>
       )}
+
+      <Card className="p-4 flex flex-wrap items-center justify-between gap-3 bg-[#EAEEF4]">
+        <p className="text-sm text-[#374151]">
+          {lang === 'ta'
+            ? 'உங்கள் பகுதி அல்லது கிடைக்கும் நிலையை மாற்ற வேண்டுமா?'
+            : 'Keep your Tiruchirappalli neighborhood up to date for faster emergency dispatch.'}
+        </p>
+        <Link to="/donor/profile">
+          <Button variant="outline" size="sm">
+            {t.nav.profile} <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+          </Button>
+        </Link>
+      </Card>
     </div>
   );
 };

@@ -8,7 +8,7 @@ import { StatsCard, Badge, SkeletonCard, EmptyState, Card } from '../../componen
 import { Button } from '../../components/ui/Button';
 import { toast } from 'sonner';
 import {
-  PlusCircle, ClipboardList, CheckCircle2, Phone, Users, XCircle, RefreshCw,
+  PlusCircle, ClipboardList, CheckCircle2, Phone, Users, XCircle, RefreshCw, ArrowRight,
 } from 'lucide-react';
 
 const STATUS_STEPS = ['open', 'matched', 'fulfilled'];
@@ -23,17 +23,59 @@ const RequesterDashboard = () => {
   const [contactByReq, setContactByReq] = useState({});
   const [busyId, setBusyId] = useState(null);
 
+  const hydrateContactsAndMatches = useCallback(async (rows) => {
+    const matchedRows = rows.filter((r) => ['matched', 'in_progress', 'fulfilled'].includes(r.status));
+    const openRows = rows.filter((r) => r.status === 'open').slice(0, 3);
+
+    const contactEntries = await Promise.all(
+      matchedRows.map(async (r) => {
+        try {
+          const c = await requestService.getMatchedContact(r.id);
+          return [r.id, c];
+        } catch {
+          return null;
+        }
+      })
+    );
+    const nextContacts = {};
+    for (const entry of contactEntries) {
+      if (entry) nextContacts[entry[0]] = entry[1];
+    }
+    if (Object.keys(nextContacts).length > 0) {
+      setContactByReq((prev) => ({ ...prev, ...nextContacts }));
+    }
+
+    const matchEntries = await Promise.all(
+      openRows.map(async (r) => {
+        try {
+          const list = await requestService.getRequestMatches(r.id);
+          return [r.id, list];
+        } catch {
+          return null;
+        }
+      })
+    );
+    const nextMatches = {};
+    for (const entry of matchEntries) {
+      if (entry) nextMatches[entry[0]] = entry[1];
+    }
+    if (Object.keys(nextMatches).length > 0) {
+      setMatchesByReq((prev) => ({ ...prev, ...nextMatches }));
+    }
+  }, []);
+
   const loadRequests = useCallback(async () => {
     if (!userId) return;
     try {
       const rows = await requestService.getMyRequests(userId);
       setRequests(rows);
+      await hydrateContactsAndMatches(rows);
     } catch (err) {
       toast.error(err.message || 'Failed to load requests');
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, hydrateContactsAndMatches]);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -41,7 +83,9 @@ const RequesterDashboard = () => {
     requestService
       .getMyRequests(userId)
       .then((rows) => {
-        if (active) setRequests(rows);
+        if (!active) return;
+        setRequests(rows);
+        hydrateContactsAndMatches(rows);
       })
       .catch((err) => {
         if (active) toast.error(err.message || 'Failed to load requests');
@@ -49,10 +93,16 @@ const RequesterDashboard = () => {
       .finally(() => {
         if (active) setLoading(false);
       });
+
+    const unsubscribe = requestService.subscribeToRequesterUpdates(userId, () => {
+      if (active) loadRequests();
+    });
+
     return () => {
       active = false;
+      unsubscribe();
     };
-  }, [userId]);
+  }, [userId, hydrateContactsAndMatches, loadRequests]);
 
   const loadMatches = async (reqId) => {
     try {
@@ -60,15 +110,6 @@ const RequesterDashboard = () => {
       setMatchesByReq((prev) => ({ ...prev, [reqId]: list }));
     } catch (err) {
       toast.error(err.message || 'Failed to load matches');
-    }
-  };
-
-  const revealContact = async (reqId) => {
-    try {
-      const contact = await requestService.getMatchedContact(reqId);
-      setContactByReq((prev) => ({ ...prev, [reqId]: contact }));
-    } catch (err) {
-      toast.error(err.message || 'Contact is locked until matched');
     }
   };
 
@@ -134,10 +175,10 @@ const RequesterDashboard = () => {
       {requests.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
-          title={lang === 'ta' ? 'à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®Žà®¤à¯à®µà¯à®®à¯ à®‡à®²à¯à®²à¯ˆ' : 'No requests created yet'}
+          title={lang === 'ta' ? 'கோரிக்கைகள் எதுவும் இல்லை' : 'No requests created yet'}
           description={
             lang === 'ta'
-              ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿ à®•à¯Šà®Ÿà¯ˆà®¯à®¾à®³à®°à¯à®•à®³à¯à®•à¯à®•à¯ à®‰à®Ÿà®©à®Ÿà®¿ à®…à®´à¯ˆà®ªà¯à®ªà¯ à®…à®©à¯à®ªà¯à®ª à®ªà¯à®¤à®¿à®¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®¯à¯ˆ à®‰à®°à¯à®µà®¾à®•à¯à®•à®µà¯à®®à¯'
+              ? 'திருச்சி கொடையாளர்களுக்கு உடனடி அழைப்பு அனுப்ப புதிய கோரிக்கையை உருவாக்கவும்'
               : 'Create an urgent blood request to notify compatible Tiruchirappalli donors immediately.'
           }
           action={
@@ -168,7 +209,7 @@ const RequesterDashboard = () => {
                         <Badge variant={req.status}>{t.status[req.status]}</Badge>
                       </div>
                       <p className="text-xs text-[#374151] mt-1 font-mono-tabular">
-                        {req.units_needed} {t.common.unitsLabel} Â· {req.locality} Â·{' '}
+                        {req.units_needed} {t.common.unitsLabel} · {req.locality} ·{' '}
                         {formatDistanceToNow(req.created_at, lang)}
                       </p>
                     </div>
@@ -178,17 +219,6 @@ const RequesterDashboard = () => {
                     <Button variant="outline" size="sm" onClick={() => loadMatches(req.id)}>
                       <Users className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.rankedDonors}
                     </Button>
-
-                    {['matched', 'in_progress', 'fulfilled'].includes(req.status) && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-[#0F766E] bg-[#F0FDFA] text-[#115E59]"
-                        onClick={() => revealContact(req.id)}
-                      >
-                        <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.revealContact}
-                      </Button>
-                    )}
 
                     {['matched', 'in_progress'].includes(req.status) && (
                       <Button
@@ -214,7 +244,6 @@ const RequesterDashboard = () => {
                   </div>
                 </div>
 
-                {/* Status progression strip: Open -> Matched -> Fulfilled */}
                 {stepIdx >= 0 && (
                   <div className="grid grid-cols-3 gap-2 pt-1" aria-label="Request progress">
                     {STATUS_STEPS.map((st, idx) => {
@@ -271,11 +300,11 @@ const RequesterDashboard = () => {
                           >
                             <div className="min-w-0">
                               <span className="font-medium text-[#111827] block truncate">
-                                #{idx + 1} {m.display_name} Â·{' '}
+                                #{idx + 1} {m.display_name} ·{' '}
                                 <span className="font-mono-tabular text-[#A3122D]">{m.blood_group}</span>
                               </span>
                               <p className="text-[#374151] truncate">
-                                {m.locality} Â· <span className="font-mono-tabular">{m.distance_km} km</span>
+                                {m.locality} · <span className="font-mono-tabular">{m.distance_km} km</span>
                               </p>
                             </div>
                             <Badge variant={m.response === 'accepted' ? 'fulfilled' : 'default'}>
@@ -292,6 +321,19 @@ const RequesterDashboard = () => {
           })}
         </div>
       )}
+
+      <Card className="p-4 flex flex-wrap items-center justify-between gap-3 bg-[#EAEEF4]">
+        <p className="text-sm text-[#374151]">
+          {lang === 'ta'
+            ? 'அவசர தேவை உள்ளதா? உடனடியாக பொருந்தும் கொடையாளர்களை தேடுங்கள்'
+            : 'Need urgent blood for another patient or ward?'}
+        </p>
+        <Link to="/requester/create">
+          <Button size="sm">
+            {t.nav.createRequest} <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+          </Button>
+        </Link>
+      </Card>
     </div>
   );
 };

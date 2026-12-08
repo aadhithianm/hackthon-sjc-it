@@ -80,7 +80,7 @@ const CreateRequest = () => {
       });
 
       setResult(res);
-      toast.success(`Request active â€” ${res.matched_count} donor(s) ranked & notified`);
+      toast.success(`Request active — ${res.matched_count} donor(s) ranked & notified`);
     } catch (err) {
       toast.error(err.message || 'Could not create request');
     } finally {
@@ -98,11 +98,22 @@ const CreateRequest = () => {
           <div>
             <h1 className="font-display text-xl font-semibold text-[#111827]">
               {lang === 'ta'
-                ? `à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆ à®…à®©à¯à®ªà¯à®ªà®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯ Â· ${result.matched_count} à®•à¯Šà®Ÿà¯ˆà®¯à®¾à®³à®°à¯à®•à®³à¯`
-                : `Request active Â· ${result.matched_count} donor(s) notified`}
+                ? `கோரிக்கை அனுப்பப்பட்டது · ${result.matched_count} கொடையாளர்கள்`
+                : `Request active · ${result.matched_count} donor(s) notified`}
             </h1>
             <p className="text-sm text-[#374151] mt-1">{t.common.phoneLocked}</p>
           </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2" aria-label="Request progress">
+          {['open', 'matched', 'fulfilled'].map((st, idx) => (
+            <div key={st} className="space-y-1">
+              <div className={`h-1.5 rounded-full ${idx === 0 ? 'bg-[#0F766E]' : 'bg-[#DFE5EE]'}`} />
+              <p className={`text-[11px] font-medium ${idx === 0 ? 'text-[#111827]' : 'text-[#4B5563]'}`}>
+                {t.status[st]}
+              </p>
+            </div>
+          ))}
         </div>
 
         <div className="space-y-2">
@@ -117,11 +128,11 @@ const CreateRequest = () => {
                 <div key={m.donor_id} className="p-3 flex items-center justify-between gap-3 text-sm">
                   <div>
                     <p className="font-medium text-[#111827]">
-                      #{idx + 1} {m.display_name} Â·{' '}
+                      #{idx + 1} {m.display_name} ·{' '}
                       <span className="font-mono-tabular text-[#A3122D]">{m.blood_group}</span>
                     </p>
                     <p className="text-xs text-[#374151]">
-                      {m.locality} Â· <span className="font-mono-tabular">{m.distance_km} km</span> Â·{' '}
+                      {m.locality} · <span className="font-mono-tabular">{m.distance_km} km</span> ·{' '}
                       {m.total_donations} {t.common.donationsCount}
                     </p>
                   </div>
@@ -137,12 +148,12 @@ const CreateRequest = () => {
         <div className="flex flex-wrap gap-3 pt-2">
           <Link to={homePath}>
             <Button>
-              {lang === 'ta' ? 'à®¨à®¿à®²à¯ˆà®¯à¯ˆ à®•à®£à¯à®•à®¾à®£à®¿à®•à¯à®•' : 'Track status'}{' '}
+              {lang === 'ta' ? 'நிலையை கண்காணிக்க' : 'Track status'}{' '}
               <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
             </Button>
           </Link>
           <Button variant="outline" onClick={() => setResult(null)}>
-            {lang === 'ta' ? 'à®®à®±à¯à®±à¯Šà®°à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆ' : 'Raise another'}
+            {lang === 'ta' ? 'மற்றொரு கோரிக்கை' : 'Raise another'}
           </Button>
         </div>
       </Card>
@@ -155,7 +166,7 @@ const CreateRequest = () => {
         <h1 className="font-display text-2xl font-semibold text-[#111827]">{t.nav.createRequest}</h1>
         <p className="text-sm text-[#374151] mt-0.5">
           {lang === 'ta'
-            ? '90+ à®¨à®¾à®Ÿà¯à®•à®³à¯ à®‡à®Ÿà¯ˆà®µà¯†à®³à®¿à®¯à¯à®Ÿà®©à¯ à®¤à®•à¯à®¤à®¿à®¯à®¾à®© à®¤à®¿à®°à¯à®šà¯à®šà®¿ à®•à¯Šà®Ÿà¯ˆà®¯à®¾à®³à®°à¯à®•à®³à¯ˆ à®µà®°à®¿à®šà¯ˆà®ªà¯à®ªà®Ÿà¯à®¤à¯à®¤à¯à®®à¯'
+            ? '90+ நாட்கள் இடைவெளியுடன் தகுதியான திருச்சி கொடையாளர்களை வரிசைப்படுத்தும்'
             : 'Ranks compatible Tiruchirappalli donors with a 90+ day donation gap'}
         </p>
       </div>
@@ -164,7 +175,7 @@ const CreateRequest = () => {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <div>
             <span className="block text-sm font-medium text-[#111827] mb-2">
-              {lang === 'ta' ? 'à®¤à¯‡à®µà¯ˆà®¯à®¾à®© à®‡à®°à®¤à¯à®¤ à®µà®•à¯ˆ' : 'Blood group required'}
+              {lang === 'ta' ? 'தேவையான இரத்த வகை' : 'Blood group required'}
             </span>
             <div className="grid grid-cols-4 gap-2">
               {BLOOD_GROUP_OPTIONS.map((bg) => (
@@ -187,7 +198,7 @@ const CreateRequest = () => {
           <div className="grid sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="req-units" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®…à®²à®•à¯à®•à®³à¯' : 'Units'}
+                {lang === 'ta' ? 'அலகுகள்' : 'Units'}
               </label>
               <select
                 id="req-units"
@@ -201,7 +212,7 @@ const CreateRequest = () => {
             </div>
             <div>
               <label htmlFor="req-urgency" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®…à®µà®šà®° à®¨à®¿à®²à¯ˆ' : 'Urgency'}
+                {lang === 'ta' ? 'அவசர நிலை' : 'Urgency'}
               </label>
               <select
                 id="req-urgency"
@@ -215,7 +226,7 @@ const CreateRequest = () => {
             </div>
             <div>
               <label htmlFor="req-radius" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®¤à¯‚à®° à®µà®°à®®à¯à®ªà¯ (à®•à®¿.à®®à¯€)' : 'Radius (km)'}
+                {lang === 'ta' ? 'தூர வரம்பு (கி.மீ)' : 'Radius (km)'}
               </label>
               <select
                 id="req-radius"
@@ -231,7 +242,7 @@ const CreateRequest = () => {
 
           <div>
             <label htmlFor="req-compat" className="block text-sm font-medium text-[#111827] mb-1.5">
-              {lang === 'ta' ? 'à®ªà¯Šà®°à¯à®¤à¯à®¤ à®®à¯à®±à¯ˆ' : 'Compatibility mode'}
+              {lang === 'ta' ? 'பொருத்த முறை' : 'Compatibility mode'}
             </label>
             <select
               id="req-compat"
@@ -247,7 +258,7 @@ const CreateRequest = () => {
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="req-area" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿ à®ªà®•à¯à®¤à®¿' : 'Tiruchirappalli area'}
+                {lang === 'ta' ? 'திருச்சி பகுதி' : 'Tiruchirappalli area'}
               </label>
               <select
                 id="req-area"
@@ -264,7 +275,7 @@ const CreateRequest = () => {
             </div>
             <div>
               <label htmlFor="req-hospital" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®®à®°à¯à®¤à¯à®¤à¯à®µà®®à®©à¯ˆ / à®…à®Ÿà¯ˆà®¯à®¾à®³à®®à¯' : 'Hospital or landmark'}
+                {lang === 'ta' ? 'மருத்துவமனை / அடையாளம்' : 'Hospital or landmark'}
               </label>
               <input
                 id="req-hospital"
@@ -282,7 +293,7 @@ const CreateRequest = () => {
               ) : (
                 <MapPin className="w-3.5 h-3.5 text-[#A3122D]" strokeWidth={1.75} />
               )}
-              {lang === 'ta' ? 'à®¨à¯‡à®°à®Ÿà®¿ GPS (à®µà®¿à®°à¯à®ªà¯à®ªà®®à¯)' : 'Use live GPS (optional)'}
+              {lang === 'ta' ? 'நேரடி GPS (விருப்பம்)' : 'Use live GPS (optional)'}
             </Button>
             {gpsCoords && (
               <span className="text-xs font-mono-tabular text-[#0F766E] font-medium">
@@ -293,7 +304,7 @@ const CreateRequest = () => {
 
           <div>
             <label htmlFor="req-notes" className="block text-sm font-medium text-[#111827] mb-1.5">
-              {lang === 'ta' ? 'à®•à¯à®±à®¿à®ªà¯à®ªà¯à®•à®³à¯ / à®µà®¾à®°à¯à®Ÿà¯' : 'Ward or notes'}
+              {lang === 'ta' ? 'குறிப்புகள் / வார்டு' : 'Ward or notes'}
             </label>
             <textarea
               id="req-notes"
@@ -310,7 +321,7 @@ const CreateRequest = () => {
             ) : (
               <>
                 <Droplets className="w-4 h-4" strokeWidth={1.75} />
-                {lang === 'ta' ? 'à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®¯à¯ˆ à®…à®©à¯à®ªà¯à®ªà®¿ à®•à¯Šà®Ÿà¯ˆà®¯à®¾à®³à®°à¯à®•à®³à¯ˆ à®¤à¯‡à®Ÿà¯' : 'Dispatch request & match donors'}
+                {lang === 'ta' ? 'கோரிக்கையை அனுப்பி கொடையாளர்களை தேடு' : 'Dispatch request & match donors'}
               </>
             )}
           </Button>

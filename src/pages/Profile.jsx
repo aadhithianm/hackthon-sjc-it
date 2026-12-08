@@ -1,14 +1,16 @@
 ﻿import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { profileService } from '../services/profileService';
 import { TRICHY_LOCALITIES, getDonationEligibility } from '../utils/trichyLocations';
 import { BLOOD_GROUP_OPTIONS } from '../utils/validations';
+import { ROLE_HOME } from '../utils/roleHome';
 import { formatDate } from '../utils/dateUtils';
 import { Badge, Card } from '../components/common';
 import { Button } from '../components/ui/Button';
 import { toast } from 'sonner';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, ArrowRight } from 'lucide-react';
 
 const Profile = () => {
   const { user, refreshProfile } = useAuth();
@@ -37,7 +39,7 @@ const Profile = () => {
         ...(user.role === 'donor' ? { blood_group: bloodGroup } : {}),
       });
       await refreshProfile();
-      toast.success(lang === 'ta' ? 'à®šà¯à®¯à®µà®¿à®µà®°à®®à¯ à®ªà¯à®¤à¯à®ªà¯à®ªà®¿à®•à¯à®•à®ªà¯à®ªà®Ÿà¯à®Ÿà®¤à¯' : 'Profile updated');
+      toast.success(lang === 'ta' ? 'சுயவிவரம் புதுப்பிக்கப்பட்டது' : 'Profile updated');
     } catch (err) {
       toast.error(err.message || 'Could not update profile');
     } finally {
@@ -73,7 +75,7 @@ const Profile = () => {
             <p className={`text-xs mt-0.5 ${eligibility.eligible ? 'text-[#0F766E]' : 'text-[#92400E]'}`}>
               {eligibility.eligible
                 ? t.common.eligibleNow
-                : `${t.common.cooldownActive} (${eligibility.daysRemaining}d Â· ${formatDate(eligibility.nextEligibleDate, lang)})`}
+                : `${t.common.cooldownActive} (${eligibility.daysRemaining}d · ${formatDate(eligibility.nextEligibleDate, lang)})`}
             </p>
           </div>
         )}
@@ -84,7 +86,7 @@ const Profile = () => {
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="prof-name" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®®à¯à®´à¯ à®ªà¯†à®¯à®°à¯' : 'Full name'}
+                {lang === 'ta' ? 'முழு பெயர்' : 'Full name'}
               </label>
               <input
                 id="prof-name"
@@ -97,7 +99,7 @@ const Profile = () => {
             </div>
             <div>
               <label htmlFor="prof-phone" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®¤à¯Šà®²à¯ˆà®ªà¯‡à®šà®¿ (10 à®‡à®²à®•à¯à®•à®®à¯)' : 'Phone (10 digits)'}
+                {lang === 'ta' ? 'தொலைபேசி (10 இலக்கம்)' : 'Phone (10 digits)'}
               </label>
               <input
                 id="prof-phone"
@@ -113,7 +115,7 @@ const Profile = () => {
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="prof-locality" className="block text-sm font-medium text-[#111827] mb-1.5">
-                {lang === 'ta' ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿ à®ªà®•à¯à®¤à®¿' : 'Tiruchirappalli area'}
+                {lang === 'ta' ? 'திருச்சி பகுதி' : 'Tiruchirappalli area'}
               </label>
               <select
                 id="prof-locality"
@@ -132,7 +134,7 @@ const Profile = () => {
             {user?.role === 'donor' && (
               <div>
                 <label htmlFor="prof-blood" className="block text-sm font-medium text-[#111827] mb-1.5">
-                  {lang === 'ta' ? 'à®‡à®°à®¤à¯à®¤ à®µà®•à¯ˆ' : 'Blood group'}
+                  {lang === 'ta' ? 'இரத்த வகை' : 'Blood group'}
                 </label>
                 <select
                   id="prof-blood"
@@ -148,11 +150,25 @@ const Profile = () => {
             )}
           </div>
 
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
             <Button type="submit" disabled={saving}>
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" strokeWidth={1.75} />}
               {t.actions.saveChanges}
             </Button>
+            <Link
+              to={
+                user?.role === 'donor'
+                  ? '/donor/requests'
+                  : user?.role === 'requester'
+                    ? '/requester/create'
+                    : (ROLE_HOME[user?.role] || '/')
+              }
+            >
+              <Button variant="outline" size="sm">
+                {user?.role === 'donor' ? t.nav.requests : user?.role === 'requester' ? t.nav.createRequest : t.nav.coordinator}{' '}
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </Button>
+            </Link>
           </div>
         </form>
       </Card>

@@ -12,7 +12,7 @@ const SAMPLE_DISPATCH = [
     locality: 'Tennur',
     urgency: 'critical',
     status: 'open',
-    meta: '2 units Â· 5.1 km',
+    meta: '2 units · 5.1 km',
   },
   {
     blood: 'A+',
@@ -20,7 +20,7 @@ const SAMPLE_DISPATCH = [
     locality: 'Thillai Nagar',
     urgency: 'urgent',
     status: 'open',
-    meta: '1 unit Â· 2.4 km',
+    meta: '1 unit · 2.4 km',
   },
   {
     blood: 'B+',
@@ -28,7 +28,7 @@ const SAMPLE_DISPATCH = [
     locality: 'Puthur',
     urgency: 'urgent',
     status: 'matched',
-    meta: '1 unit Â· 1.2 km',
+    meta: '1 unit · 1.2 km',
   },
 ];
 
@@ -102,7 +102,7 @@ const Landing = () => {
           </div>
 
           <div className="lg:col-span-6 min-w-0">
-            <Card className="overflow-hidden shadow-[0_12px_32px_rgba(24,20,18,0.06)]">
+            <Card className="overflow-hidden shadow-[0_12px_32px_rgba(17,24,39,0.06)]">
               <div className="px-5 py-4 border-b border-[#DDE3EC] bg-[#EAEEF4] flex items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-sm font-semibold text-[#111827]">
@@ -130,7 +130,7 @@ const Landing = () => {
                           {row.hospital}
                         </p>
                         <p className="text-xs text-[#4B5563] font-mono-tabular truncate">
-                          {row.locality} Â· {row.meta}
+                          {row.locality} · {row.meta}
                         </p>
                       </div>
                     </div>
@@ -183,10 +183,10 @@ const Landing = () => {
       <footer className="border-t border-[#DDE3EC] bg-[#F4F6F9] py-5 px-4 sm:px-6 text-xs text-[#4B5563]">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between gap-2">
           <span>
-            {t.brand} Â· {lang === 'ta' ? 'à®•à¯‹à®Ÿà¯à®µà¯†à®°à¯à®¸à¯ 26 â€” à®¤à®¿à®°à¯à®šà¯à®šà®¿à®°à®¾à®ªà¯à®ªà®³à¯à®³à®¿' : "CODEVERSE '26 â€” Tiruchirappalli"}
+            {t.brand} · {lang === 'ta' ? 'கோட்வெர்ஸ் 26 — திருச்சிராப்பள்ளி' : "CODEVERSE '26 — Tiruchirappalli"}
           </span>
           <span>
-            {t.roles.requester} Â· {t.roles.donor} Â· {t.roles.coordinator}
+            {t.roles.requester} · {t.roles.donor} · {t.roles.coordinator}
           </span>
         </div>
       </footer>

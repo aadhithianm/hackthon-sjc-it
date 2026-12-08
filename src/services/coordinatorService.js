@@ -1,4 +1,4 @@
-import { requireSupabase } from '../lib/supabase';
+import { requireSupabase, isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export const coordinatorService = {
   async getCoordinatorMetrics() {
@@ -31,5 +31,25 @@ export const coordinatorService = {
     const { data, error } = await client.rpc('expire_stale_requests');
     if (error) throw error;
     return data;
+  },
+
+  subscribeToAllRequests(onChange) {
+    if (!isSupabaseConfigured || !supabase) return () => {};
+    const channel = supabase
+      .channel('coordinator_blood_requests')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'blood_requests',
+        },
+        () => onChange()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   },
 };

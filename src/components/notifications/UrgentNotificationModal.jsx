@@ -66,7 +66,7 @@ const UrgentNotificationModal = () => {
             <div className="flex items-center gap-2 text-xs text-[#374151]">
               <MapPin className="w-4 h-4 text-[#4B5563]" strokeWidth={1.75} />
               <span>
-                {payload.hospital_name ? `${payload.hospital_name} Â· ` : ''}
+                {payload.hospital_name ? `${payload.hospital_name} · ` : ''}
                 {payload.locality}
               </span>
             </div>

@@ -7,7 +7,7 @@ import { formatDistanceToNow } from '../../utils/dateUtils';
 import { StatsCard, Badge, SkeletonCard, Card } from '../../components/common';
 import { Button } from '../../components/ui/Button';
 import { toast } from 'sonner';
-import { RefreshCw, Trash2, Phone, PlusCircle } from 'lucide-react';
+import { RefreshCw, Trash2, Phone, PlusCircle, AlertTriangle } from 'lucide-react';
 
 const CoordinatorDashboard = () => {
   const { lang, t } = useLanguage();
@@ -50,10 +50,16 @@ const CoordinatorDashboard = () => {
       .finally(() => {
         if (active) setLoading(false);
       });
+
+    const unsubscribe = coordinatorService.subscribeToAllRequests(() => {
+      if (active) loadAll();
+    });
+
     return () => {
       active = false;
+      unsubscribe();
     };
-  }, [statusFilter]);
+  }, [statusFilter, loadAll]);
 
   const handleSweepExpired = async () => {
     setSweeping(true);
@@ -87,6 +93,10 @@ const CoordinatorDashboard = () => {
     }
   };
 
+  const urgentUnmatched = requests.filter(
+    (r) => r.status === 'open' && ['critical', 'urgent'].includes(r.urgency) && new Date(r.expires_at) > new Date()
+  );
+
   if (loading && !metrics) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -102,7 +112,7 @@ const CoordinatorDashboard = () => {
           <h1 className="font-display text-2xl font-semibold text-[#111827]">{t.nav.coordinator}</h1>
           <p className="text-sm text-[#374151] mt-0.5">
             {lang === 'ta'
-              ? 'à®¤à®¿à®°à¯à®šà¯à®šà®¿à®°à®¾à®ªà¯à®ªà®³à¯à®³à®¿ à®¤à®¿à®±à®¨à¯à®¤ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯, à®…à®µà®šà®° à®®à¯à®©à¯à®©à¯à®°à®¿à®®à¯ˆ à®®à®±à¯à®±à¯à®®à¯ à®ªà®¤à®¿à®²à®³à®¿à®ªà¯à®ªà¯ à®¨à¯‡à®°à®®à¯'
+              ? 'திருச்சிராப்பள்ளி திறந்த கோரிக்கைகள், அவசர முன்னுரிமை மற்றும் பதிலளிப்பு நேரம்'
               : 'Tiruchirappalli open requests, unmatched urgency, and response times'}
           </p>
         </div>
@@ -144,6 +154,48 @@ const CoordinatorDashboard = () => {
         />
       </div>
 
+      {/* Unmatched Urgency Triage Queue */}
+      {urgentUnmatched.length > 0 && (
+        <Card className="border-[#F2C0CA] overflow-hidden">
+          <div className="px-5 py-3 bg-[#FDF2F4] border-b border-[#F2C0CA] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-medium text-[#860D23]">
+              <AlertTriangle className="w-4 h-4" strokeWidth={1.75} />
+              <span>
+                {lang === 'ta'
+                  ? `உடனடி கவனம் தேவை (${urgentUnmatched.length})`
+                  : `Unmatched urgent triage (${urgentUnmatched.length})`}
+              </span>
+            </div>
+            <Link to="/coordinator/create" className="text-xs font-medium text-[#A3122D] hover:underline">
+              {t.nav.createRequest} →
+            </Link>
+          </div>
+          <div className="divide-y divide-[#DDE3EC]">
+            {urgentUnmatched.map((req) => (
+              <div key={req.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-[8px] bg-[#FDF2F4] border border-[#F2C0CA] flex items-center justify-center font-mono-tabular font-semibold text-sm text-[#860D23]">
+                    {req.blood_group}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium text-[#111827]">{req.hospital_name || req.locality}</span>
+                      <Badge variant={req.urgency}>{t.urgency[req.urgency]}</Badge>
+                    </div>
+                    <p className="text-xs text-[#374151] font-mono-tabular mt-0.5">
+                      {req.units_needed} {t.common.unitsLabel} · {req.locality} · waiting {formatDistanceToNow(req.created_at, lang)}
+                    </p>
+                  </div>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => handleStatus(req.id, 'cancelled')}>
+                  {t.actions.cancelRequest}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter requests by status">
         {['', 'open', 'matched', 'in_progress', 'fulfilled', 'expired', 'cancelled'].map((st) => (
           <button
@@ -158,7 +210,7 @@ const CoordinatorDashboard = () => {
                 : 'bg-white text-[#374151] border-[#C2CBD9] hover:bg-[#EAEEF4]'
             }`}
           >
-            {st ? t.status[st] : (lang === 'ta' ? 'à®…à®©à¯ˆà®¤à¯à®¤à¯à®®à¯' : 'All')}
+            {st ? t.status[st] : (lang === 'ta' ? 'அனைத்தும்' : 'All')}
           </button>
         ))}
       </div>
@@ -166,7 +218,7 @@ const CoordinatorDashboard = () => {
       <Card className="divide-y divide-[#DDE3EC]">
         {requests.length === 0 ? (
           <div className="p-8 text-center text-sm text-[#4B5563]">
-            {lang === 'ta' ? 'à®‡à®¨à¯à®¤ à®µà®•à¯ˆà®¯à®¿à®²à¯ à®•à¯‹à®°à®¿à®•à¯à®•à¯ˆà®•à®³à¯ à®‡à®²à¯à®²à¯ˆ' : 'No requests match this filter.'}
+            {lang === 'ta' ? 'இந்த வகையில் கோரிக்கைகள் இல்லை' : 'No requests match this filter.'}
           </div>
         ) : (
           requests.map((req) => (
@@ -184,12 +236,12 @@ const CoordinatorDashboard = () => {
                     <Badge variant={req.status}>{t.status[req.status]}</Badge>
                   </div>
                   <p className="text-xs text-[#374151] mt-1 font-mono-tabular">
-                    {req.units_needed} {t.common.unitsLabel} Â· {req.locality} Â·{' '}
+                    {req.units_needed} {t.common.unitsLabel} · {req.locality} ·{' '}
                     {formatDistanceToNow(req.created_at, lang)}
                   </p>
                   {contacts[req.id] && (
                     <p className="text-xs text-[#115E59] mt-1.5 font-medium">
-                      {t.roles.requester}: {contacts[req.id].requester_name} ({contacts[req.id].requester_phone}) Â·{' '}
+                      {t.roles.requester}: {contacts[req.id].requester_name} ({contacts[req.id].requester_phone}) ·{' '}
                       {t.roles.donor}: {contacts[req.id].donor_name} ({contacts[req.id].donor_phone})
                     </p>
                   )}
@@ -200,6 +252,11 @@ const CoordinatorDashboard = () => {
                 {['matched', 'in_progress', 'fulfilled'].includes(req.status) && !contacts[req.id] && (
                   <Button variant="outline" size="sm" onClick={() => handleContact(req.id)}>
                     <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {t.actions.revealContact}
+                  </Button>
+                )}
+                {req.status === 'matched' && (
+                  <Button variant="secondary" size="sm" onClick={() => handleStatus(req.id, 'in_progress')}>
+                    {t.actions.startTransit}
                   </Button>
                 )}
                 {['matched', 'in_progress'].includes(req.status) && (
