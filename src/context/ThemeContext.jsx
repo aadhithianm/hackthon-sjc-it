@@ -16,7 +16,7 @@ function applyThemeClass(resolved) {
   root.style.colorScheme = resolved;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', resolved === 'dark' ? '#0C1016' : '#F4F6F9');
+    meta.setAttribute('content', resolved === 'dark' ? '#111412' : '#F1F2EE');
   }
 }
 
@@ -28,7 +28,7 @@ export const ThemeProvider = ({ children }) => {
     } catch {
       // Ignore storage access failures in restricted environments
     }
-    return 'system';
+    return 'light';
   });
 
   const [systemDark, setSystemDark] = useState(getSystemDark);
