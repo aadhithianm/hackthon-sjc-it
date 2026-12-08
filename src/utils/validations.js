@@ -63,3 +63,10 @@ export const resetPasswordSchema = z
     message: 'Passwords do not match',
     path: ['confirmPassword'],
   });
+
+export const profileUpdateSchema = z.object({
+  fullName: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  phone: z.string().trim().regex(/^\d{10}$/, 'Phone must be 10 digits'),
+  locality: z.string().trim().min(2, 'Select a locality').max(100),
+  bloodGroup: z.enum(BLOOD_GROUP_OPTIONS).optional(),
+});

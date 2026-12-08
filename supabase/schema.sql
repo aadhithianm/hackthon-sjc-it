@@ -425,6 +425,20 @@ CREATE POLICY profiles_update_self ON public.profiles
   USING (id = (SELECT auth.uid()) AND account_status = 'active')
   WITH CHECK (id = (SELECT auth.uid()) AND account_status = 'active');
 
+CREATE OR REPLACE FUNCTION public.is_request_owner(p_request_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.blood_requests
+    WHERE id = p_request_id
+      AND requester_id = (SELECT auth.uid())
+  );
+$$;
+
 -- BLOOD_REQUESTS: No direct client INSERT/UPDATE/DELETE (all via RPCs).
 DROP POLICY IF EXISTS blood_requests_select_scoped ON public.blood_requests;
 CREATE POLICY blood_requests_select_scoped ON public.blood_requests
@@ -435,27 +449,19 @@ CREATE POLICY blood_requests_select_scoped ON public.blood_requests
     OR public.is_coordinator()
     OR (
       public.is_active_donor()
-      AND (
-        (status = 'open' AND expires_at > now())
-        OR EXISTS (
-          SELECT 1 FROM public.request_matches rm
-          WHERE rm.request_id = id AND rm.donor_id = (SELECT auth.uid())
-        )
-      )
+      AND status = 'open'
+      AND expires_at > now()
     )
   );
 
--- REQUEST_MATCHES: Visible to matched donor, request owner, or coordinator.
+-- REQUEST_MATCHES: Visible to matched donor, request owner, or coordinator (zero circular recursion).
 DROP POLICY IF EXISTS request_matches_select_scoped ON public.request_matches;
 CREATE POLICY request_matches_select_scoped ON public.request_matches
   FOR SELECT TO authenticated
   USING (
     donor_id = (SELECT auth.uid())
     OR public.is_coordinator()
-    OR EXISTS (
-      SELECT 1 FROM public.blood_requests br
-      WHERE br.id = request_id AND br.requester_id = (SELECT auth.uid())
-    )
+    OR public.is_request_owner(request_id)
   );
 
 -- DONATIONS: Visible only to donor, requester, or coordinator.
@@ -547,6 +553,9 @@ BEGIN
   END IF;
   IF p_lat < -90 OR p_lat > 90 OR p_lng < -180 OR p_lng > 180 THEN
     RAISE EXCEPTION 'Invalid coordinates' USING ERRCODE = '22023';
+  END IF;
+  IF char_length(trim(COALESCE(p_locality, ''))) < 2 THEN
+    RAISE EXCEPTION 'Locality must be at least 2 characters' USING ERRCODE = '22023';
   END IF;
 
   -- Rate limiting: max 3 concurrent open requests and max 5 created in 15 min
@@ -696,6 +705,7 @@ DECLARE
   v_request public.blood_requests%ROWTYPE;
   v_donation_id uuid;
   v_compat integer;
+  v_recent_accepts integer;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -704,6 +714,16 @@ BEGIN
   SELECT * INTO v_donor FROM public.profiles WHERE id = v_uid;
   IF NOT FOUND OR v_donor.account_status <> 'active' OR v_donor.role <> 'donor' THEN
     RAISE EXCEPTION 'Only active donors can accept requests' USING ERRCODE = '42501';
+  END IF;
+
+  -- Donor acceptance rate limit: max 5 accepted matches in 15 minutes
+  SELECT count(*) INTO v_recent_accepts
+  FROM public.request_matches
+  WHERE donor_id = v_uid
+    AND response = 'accepted'
+    AND responded_at > (now() - interval '15 minutes');
+  IF v_recent_accepts >= 5 THEN
+    RAISE EXCEPTION 'Rate limit: too many acceptances in a short window' USING ERRCODE = 'P0001';
   END IF;
 
   IF NOT v_donor.is_available THEN

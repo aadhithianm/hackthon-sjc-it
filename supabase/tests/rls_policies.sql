@@ -330,7 +330,46 @@ BEGIN
   UPDATE public.notifications SET is_read = true, read_at = now() WHERE recipient_id = v_uid_don1;
   RESET ROLE;
 
-  RAISE NOTICE 'ALL 12 RLS, MATCHING, RATE-LIMIT, ATOMIC-ACCEPT & STATE-MACHINE TESTS PASSED!';
+  -- --------------------------------------------------------------------------
+  -- TEST 13: Direct SELECT on request_matches & blood_requests (no RLS recursion)
+  -- --------------------------------------------------------------------------
+  PERFORM set_config('request.jwt.claim.sub', v_uid_req::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO v_count FROM public.request_matches;
+  IF v_count < 1 THEN
+    RAISE EXCEPTION 'TEST 13a FAILED: requester expected >=1 request_matches row, got %', v_count;
+  END IF;
+  RESET ROLE;
+
+  PERFORM set_config('request.jwt.claim.sub', v_uid_don4::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO v_count FROM public.request_matches WHERE donor_id <> v_uid_don4;
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST 13b FAILED: donor saw % request_matches belonging to other donors', v_count;
+  END IF;
+  RESET ROLE;
+
+  -- --------------------------------------------------------------------------
+  -- TEST 14: Input bounds rejected (invalid units_needed & blank locality)
+  -- --------------------------------------------------------------------------
+  PERFORM set_config('request.jwt.claim.sub', v_uid_req2::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  BEGIN
+    PERFORM public.create_blood_request_and_match('O+', 11, 'urgent', 'priority', 10.824, 78.687, 'Tennur');
+    RAISE EXCEPTION 'TEST 14a FAILED: allowed units_needed > 10!';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    IF SQLERRM NOT LIKE '%units_needed%' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.create_blood_request_and_match('O+', 1, 'urgent', 'priority', 10.824, 78.687, ' ');
+    RAISE EXCEPTION 'TEST 14b FAILED: allowed blank locality!';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    IF SQLERRM NOT LIKE '%Locality%' THEN RAISE; END IF;
+  END;
+  RESET ROLE;
+
+  RAISE NOTICE 'ALL 14 RLS, MATCHING, RATE-LIMIT, ATOMIC-ACCEPT & STATE-MACHINE TESTS PASSED!';
 END $$;
 
 ROLLBACK;

@@ -1,10 +1,10 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { profileService } from '../services/profileService';
 import { TRICHY_LOCALITIES, getDonationEligibility } from '../utils/trichyLocations';
-import { BLOOD_GROUP_OPTIONS } from '../utils/validations';
+import { BLOOD_GROUP_OPTIONS, profileUpdateSchema } from '../utils/validations';
 import { ROLE_HOME } from '../utils/roleHome';
 import { formatDate } from '../utils/dateUtils';
 import { Badge, Card } from '../components/common';
@@ -26,17 +26,29 @@ const Profile = () => {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!user?.id) return;
+
+    const parsed = profileUpdateSchema.safeParse({
+      fullName,
+      phone,
+      locality,
+      bloodGroup: user.role === 'donor' ? bloodGroup : undefined,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message || 'Check your profile inputs');
+      return;
+    }
+
     setSaving(true);
     try {
-      const loc = TRICHY_LOCALITIES.find((l) => l.name === locality);
+      const loc = TRICHY_LOCALITIES.find((l) => l.name === parsed.data.locality);
       await profileService.updateMyProfile(user.id, {
-        full_name: fullName.trim(),
-        phone: phone.trim(),
-        locality,
-        address: locality,
+        full_name: parsed.data.fullName,
+        phone: parsed.data.phone,
+        locality: parsed.data.locality,
+        address: parsed.data.locality,
         lat: loc?.lat ?? user.lat,
         lng: loc?.lng ?? user.lng,
-        ...(user.role === 'donor' ? { blood_group: bloodGroup } : {}),
+        ...(user.role === 'donor' ? { blood_group: parsed.data.bloodGroup } : {}),
       });
       await refreshProfile();
       toast.success(lang === 'ta' ? 'சுயவிவரம் புதுப்பிக்கப்பட்டது' : 'Profile updated');
